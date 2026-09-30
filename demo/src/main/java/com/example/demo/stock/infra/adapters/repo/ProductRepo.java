@@ -16,8 +16,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Map;
 
-import static com.example.demo.stock.infra.adapters.repo.SearchProductSpecificationUtils.*;
-import static com.example.demo.stock.infra.adapters.repo.SearchProductSpecificationUtils.equalsValue;
+import static com.example.demo.stock.infra.adapters.repo.SpecificationHelper.*;
+import static com.example.demo.stock.infra.entities.ProductEntity_.*;
 
 @Repository
 public class ProductRepo implements ProductRepoPort {
@@ -46,11 +46,13 @@ public class ProductRepo implements ProductRepoPort {
     @Override
     public ProductPage searchProducts(SearchProductRequest request) {
         Specification<ProductEntity> spec = Specification.allOf(
-                includeValue("description", request.searchTerm())
-                        .or(includeValue("name", request.searchTerm())),
-                equalsValue("category", request.category()),
-                greaterThanOrEqual("price", request.minPrice()),
-                lessThanOrEqual("price", request.maxPrice()));
+                SpecificationHelper.<ProductEntity>include(DESCRIPTION, request.searchTerm())
+                        .or(include(NAME, request.searchTerm())),
+                equal(CATEGORY, request.category()),
+                greaterThanOrEqual(PRICE, request.minPrice()),
+                lessThanOrEqual(PRICE, request.maxPrice())
+        );
+
       PageRequest pageRequest = PageRequest.of(request.page(), request.size(), Sort.by(Sort.Direction.fromString(request.direction().toUpperCase()),request.sort()));
        return productMapper.toModel(productSpringRepo.findAll(spec,pageRequest));
     }
