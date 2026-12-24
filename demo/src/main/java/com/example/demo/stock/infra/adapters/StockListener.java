@@ -4,7 +4,6 @@ import com.example.demo.common.data.OrderDetails;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
 import com.example.demo.common.events.OrderStockFailedEvent;
-import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.ports.in.StockServicePort;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -22,7 +21,7 @@ import org.springframework.stereotype.Component;
 public class StockListener {
 
     private final StockServicePort stockService;
-    public StockListener(StockService stockService) {
+    public StockListener(StockServicePort stockService) {
         this.stockService = stockService;
     }
 
