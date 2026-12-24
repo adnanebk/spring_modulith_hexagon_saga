@@ -2,7 +2,7 @@ package com.example.demo.order.application;
 
 import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.exceptions.BusinessException;
-import com.example.demo.stock.domain.ProductInStock;
+import com.example.demo.stock.ports.in.ProductInStock;
 import org.springframework.util.CollectionUtils;
 
 import java.util.HashSet;

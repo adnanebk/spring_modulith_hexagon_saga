@@ -5,7 +5,7 @@ import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
 import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.stock.application.StockService;
-import com.example.demo.stock.ports.out.StockServicePort;
+import com.example.demo.stock.ports.in.StockServicePort;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.retry.annotation.Backoff;

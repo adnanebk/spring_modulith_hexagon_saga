@@ -1,7 +1,6 @@
-package com.example.demo.stock.ports.out;
+package com.example.demo.stock.ports.in;
 
 import com.example.demo.common.data.OrderDetails;
-import com.example.demo.stock.domain.ProductInStock;
 import org.springframework.modulith.NamedInterface;
 
 import java.util.List;

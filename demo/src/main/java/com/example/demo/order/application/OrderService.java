@@ -13,7 +13,7 @@ import com.example.demo.order.ports.in.OrderServicePort;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
-import com.example.demo.stock.domain.ProductInStock;
+import com.example.demo.stock.ports.in.ProductInStock;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

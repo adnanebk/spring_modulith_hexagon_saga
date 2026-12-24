@@ -1,4 +1,4 @@
-package com.example.demo.stock.domain;
+package com.example.demo.stock.ports.in;
 
 import org.springframework.modulith.NamedInterface;
 
