@@ -4,8 +4,8 @@ package com.example.demo.stock.infra.adapters.api;
 import com.example.demo.stock.domain.ProductChangeRequest;
 import com.example.demo.stock.infra.adapters.mappers.ProductMapper;
 import com.example.demo.stock.domain.SearchProductRequest;
-import com.example.demo.stock.domain.page.ProductPage;
 import com.example.demo.stock.infra.dto.ProductPatchRequest;
+import com.example.demo.stock.infra.dto.ProductSearchResponseDto;
 import com.example.demo.stock.ports.in.ProductServicePort;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +24,7 @@ public class ProductController {
     }
 
     @GetMapping
-    public ProductPage searchProducts(
+    public ProductSearchResponseDto searchProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id") String sort,
@@ -34,7 +34,9 @@ public class ProductController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice
     ) {
-        return productService.searchProducts(new SearchProductRequest(searchTerm, category, minPrice, maxPrice, page, size, sort, direction));
+        return productMapper.toResponse(
+                productService.searchProducts(new SearchProductRequest(searchTerm, category, minPrice, maxPrice, page, size, sort, direction))
+        );
     }
 
     @PatchMapping("/{id}")

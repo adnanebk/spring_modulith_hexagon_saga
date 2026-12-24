@@ -1,7 +1,9 @@
 package com.example.demo.coupon.infra.adapters.mappers;
 
 import com.example.demo.coupon.domain.Coupon;
+import com.example.demo.coupon.domain.AppliedCouponSummary;
 import com.example.demo.coupon.infra.entities.CouponEntity;
+import com.example.demo.coupon.infra.dto.AppliedCouponResponseDto;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
@@ -27,5 +29,13 @@ public class CouponMapper {
         BeanUtils.copyProperties(coupon, entity);
         entity.setRules(coupon.getRules().stream().map(couponRuleMapper::toEntity).collect(Collectors.toList()));
         return entity;
+    }
+
+    public AppliedCouponResponseDto toResponse(AppliedCouponSummary summary) {
+        return new AppliedCouponResponseDto(
+                summary.discountAmount(),
+                summary.originalAmount(),
+                summary.discountType().name()
+        );
     }
 }

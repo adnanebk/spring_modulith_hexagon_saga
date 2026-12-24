@@ -1,7 +1,8 @@
 package com.example.demo.coupon.infra.adapters.api;
 
 
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.infra.adapters.mappers.CouponMapper;
+import com.example.demo.coupon.infra.dto.AppliedCouponResponseDto;
 import com.example.demo.coupon.infra.dto.ApplyCouponRequestDto;
 import com.example.demo.coupon.ports.CouponServicePort;
 import org.springframework.web.bind.annotation.*;
@@ -11,14 +12,16 @@ import org.springframework.web.bind.annotation.*;
 public class CouponController {
 
     private final CouponServicePort couponService;
+    private final CouponMapper couponMapper;
 
-    public CouponController(CouponServicePort couponService) {
+    public CouponController(CouponServicePort couponService, CouponMapper couponMapper) {
         this.couponService = couponService;
+        this.couponMapper = couponMapper;
     }
 
     @PostMapping("/{couponCode}/applications")
-    public AppliedCouponSummary applyCoupon(@PathVariable  String couponCode,@RequestBody ApplyCouponRequestDto request) {
-        return couponService.applyCoupon(request.userId(),couponCode,request.amount());
+    public AppliedCouponResponseDto applyCoupon(@PathVariable String couponCode, @RequestBody ApplyCouponRequestDto request) {
+        return couponMapper.toResponse(couponService.applyCoupon(request.userId(), couponCode, request.amount()));
     }
 
 }

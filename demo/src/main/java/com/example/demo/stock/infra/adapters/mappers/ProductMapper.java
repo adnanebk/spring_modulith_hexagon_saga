@@ -4,6 +4,8 @@ import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ProductChangeRequest;
 import com.example.demo.stock.domain.page.ProductPage;
 import com.example.demo.stock.infra.dto.ProductPatchRequest;
+import com.example.demo.stock.infra.dto.ProductResponseDto;
+import com.example.demo.stock.infra.dto.ProductSearchResponseDto;
 import com.example.demo.stock.infra.entities.ProductEntity;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
@@ -27,6 +29,27 @@ public class ProductMapper {
     public ProductPage toModel(Page<ProductEntity> page) {
       return new ProductPage(page.getContent().stream().map(this::toModel).toList(), page.getNumber(), page.getSize(), (int)page.getTotalElements());
     }
+
+    public ProductSearchResponseDto toResponse(ProductPage page) {
+        return new ProductSearchResponseDto(
+                page.data().stream().map(this::toResponse).toList(),
+                page.page(),
+                page.size(),
+                page.totalElements()
+        );
+    }
+
+    private ProductResponseDto toResponse(Product product) {
+        return new ProductResponseDto(
+                product.getId(),
+                product.getName(),
+                product.getCategory(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getAmountInStock()
+        );
+    }
+
     public ProductChangeRequest toProductChangeRequest(Integer id,ProductPatchRequest request) {
         ProductChangeRequest changeRequest = new ProductChangeRequest(id);
         if (request == null )
