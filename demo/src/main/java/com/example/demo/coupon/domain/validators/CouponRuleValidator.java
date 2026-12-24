@@ -4,13 +4,11 @@ import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.CouponRule;
 import com.example.demo.coupon.domain.RuleType;
-import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-@Component
 public class CouponRuleValidator {
 
 

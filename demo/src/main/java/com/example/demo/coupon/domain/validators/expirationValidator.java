@@ -2,12 +2,10 @@ package com.example.demo.coupon.domain.validators;
 
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.RuleType;
-import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.LocalDate;
 
-@Component
 public class expirationValidator implements RuleValidator {
 
     private final Clock clock;
