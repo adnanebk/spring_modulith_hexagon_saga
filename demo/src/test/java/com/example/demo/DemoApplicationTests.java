@@ -2,24 +2,33 @@ package com.example.demo;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.modulith.core.ApplicationModule;
 import org.springframework.modulith.core.ApplicationModules;
-import org.springframework.modulith.docs.Documenter;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 class DemoApplicationTests {
 
-    ApplicationModules modules = ApplicationModules.of(DemoApplication.class);
+    private final ApplicationModules modules = ApplicationModules.of(DemoApplication.class);
 
     @Test
-    void createModuleDocumentation() {
+    void verifyModuleBoundariesAndNamedInterfaces() {
+        modules.verify();
 
-       var m = modules.verify();
-       //new Documenter(m).writeDocumentation();
-       //new Documenter(ApplicationModules.of("com.example.demo.order")).writeDocumentation();
+        assertNamedInterface("common", "data");
+        assertNamedInterface("common", "events");
+        assertNamedInterface("common", "exceptions");
+        assertNamedInterface("stock", "public-api");
+        assertNamedInterface("coupon", "public-api");
+    }
 
-
-
-
+    private void assertNamedInterface(String moduleName, String interfaceName) {
+        ApplicationModule module = modules.getModuleByName(moduleName).orElseThrow();
+        assertTrue(
+                module.getNamedInterfaces().getByName(interfaceName).isPresent(),
+                () -> "Expected " + moduleName + " to expose named interface " + interfaceName
+        );
     }
 
 }
