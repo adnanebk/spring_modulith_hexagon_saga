@@ -1,5 +1,6 @@
 package com.example.demo.coupon.domain.validators;
 
+import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.RuleType;
 
@@ -12,8 +13,9 @@ public class MinAmountValidator implements RuleValidator {
     }
 
     @Override
-    public boolean validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
-        return applyCouponRequest.totalAmount().compareTo(new BigDecimal(ruleValue)) >= 0;
-
+    public void validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
+        if (applyCouponRequest.totalAmount().compareTo(new BigDecimal(ruleValue)) < 0) {
+            throw new BusinessException("Minimum amount not met");
+        }
     }
 }

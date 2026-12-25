@@ -1,5 +1,6 @@
 package com.example.demo.coupon.domain.validators;
 
+import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.RuleType;
 
@@ -10,7 +11,9 @@ public class OncerPerUserValidator implements RuleValidator {
     }
 
     @Override
-    public boolean validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
-        return applyCouponRequest.usageHistory().isEmpty();
+    public void validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
+        if (!applyCouponRequest.usageHistory().isEmpty()) {
+            throw new BusinessException("Coupon already used");
+        }
     }
 }

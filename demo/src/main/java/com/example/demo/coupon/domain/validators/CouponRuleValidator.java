@@ -19,12 +19,12 @@ public class CouponRuleValidator {
         validators.forEach(v -> map.put(v.getRuleType(), v));
     }
 
-    public boolean validate(CouponRule couponRule, ApplyCouponRequest applyCouponRequest) {
+    public void validate(CouponRule couponRule, ApplyCouponRequest applyCouponRequest) {
         RuleValidator ruleValidator = map.get(couponRule.getType());
         if (ruleValidator == null) {
             throw new IllegalStateException("Invalid rule type: " + couponRule.getType());
         }
-        return ruleValidator.validate(applyCouponRequest, couponRule.getValue());
+        ruleValidator.validate(applyCouponRequest, couponRule.getValue());
     }
 
 }

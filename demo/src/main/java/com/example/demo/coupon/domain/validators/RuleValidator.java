@@ -7,6 +7,6 @@ public interface RuleValidator {
 
     RuleType getRuleType();
 
-    boolean validate(ApplyCouponRequest applyCouponRequest, String ruleValue);
+    void validate(ApplyCouponRequest applyCouponRequest, String ruleValue);
 
 }

@@ -1,5 +1,6 @@
 package com.example.demo.coupon.domain.validators;
 
+import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.RuleType;
 
@@ -20,9 +21,10 @@ public class expirationValidator implements RuleValidator {
     }
 
     @Override
-    public boolean validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
+    public void validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
         LocalDate endDate = applyCouponRequest.coupon().getEndDate();
-        return !LocalDate.now(clock)
-                .isAfter(endDate);
+        if (LocalDate.now(clock).isAfter(endDate)) {
+            throw new BusinessException("Coupon expired");
+        }
     }
 }

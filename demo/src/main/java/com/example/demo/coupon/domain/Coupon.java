@@ -1,6 +1,7 @@
 package com.example.demo.coupon.domain;
 
 
+import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.validators.CouponRuleValidator;
 
 import java.math.BigDecimal;
@@ -23,17 +24,24 @@ public class Coupon {
         return discountType.makeDiscount(totalAmount, discount);
     }
 
- public boolean isEligible(List<CouponUsage> usageHistory, BigDecimal totalAmount, CouponRuleValidator couponValidator){
-     ApplyCouponRequest request =
-             new ApplyCouponRequest(this, usageHistory, totalAmount);
+    public void validateEligibility(
+            List<CouponUsage> usageHistory,
+            BigDecimal totalAmount,
+            CouponRuleValidator couponValidator
+    ) {
+        ApplyCouponRequest request = new ApplyCouponRequest(this, usageHistory, totalAmount);
 
         if (DiscountType.FIXED.equals(discountType)
                 && BigDecimal.valueOf(discount).compareTo(totalAmount) > 0) {
-            return false;
+            throw new BusinessException(
+                    "Fixed coupon discount of "
+                            + BigDecimal.valueOf(discount).toPlainString()
+                            + " exceeds order amount of "
+                            + totalAmount.toPlainString()
+            );
         }
 
-        return  rules.stream()
-                .allMatch(rule -> couponValidator.validate(rule,request));
+        rules.forEach(rule -> couponValidator.validate(rule, request));
     }
     public String getCode() {
         return code;

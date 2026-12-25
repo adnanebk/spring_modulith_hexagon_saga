@@ -1,6 +1,5 @@
 package com.example.demo.coupon.application;
 
-import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.common.exceptions.ResourceNotFoundException;
 import com.example.demo.coupon.domain.AppliedCouponSummary;
 import com.example.demo.coupon.domain.Coupon;
@@ -42,7 +41,7 @@ public class CouponService implements CouponServicePort {
 
 
 
-        validateCouponEligibility(coupon, usageHistory, totalAmount);
+        coupon.validateEligibility(usageHistory, totalAmount, couponValidator);
 
         BigDecimal finalAmount =
                 coupon.calculateFinalAmount(totalAmount);
@@ -79,16 +78,6 @@ public class CouponService implements CouponServicePort {
     }
 
 
-    private void validateCouponEligibility(Coupon coupon, List<CouponUsage> usageHistory, BigDecimal totalAmount
-    ) {
-        boolean valid = coupon.isEligible(usageHistory,totalAmount, couponValidator);
-
-        if (!valid) {
-            throw new BusinessException(
-                    "Coupon conditions are not met."
-            );
-        }
-    }
     private Coupon findCouponByCode(String couponCode) {
         return couponRepositoryPort.findByCode(couponCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Coupon code not found"));

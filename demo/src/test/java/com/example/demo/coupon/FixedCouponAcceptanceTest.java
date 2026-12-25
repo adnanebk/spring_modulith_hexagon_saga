@@ -71,13 +71,18 @@ class FixedCouponAcceptanceTest {
     void fixed_discount_greater_than_order_is_rejected() {
         CouponService couponService = couponServiceFor(coupon("FIXED", 200.00));
 
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> couponService.applyCoupon(
                         3,
                         "FIXED",
                         new BigDecimal("100.00")
                 )
+        );
+
+        assertEquals(
+                "Fixed coupon discount of 200.0 exceeds order amount of 100.00",
+                exception.getMessage()
         );
     }
 
