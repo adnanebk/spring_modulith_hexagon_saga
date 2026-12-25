@@ -153,22 +153,17 @@ Response:
 ```json
 {
   "id": 123,
-  "userId": 1,
-  "status": "PENDING",
-  "totalAmount": 100.00,
-  "discountAmount": 10.00,
-  "finalAmount": 90.00,
-  "paymentToken": "token123",
+  "totalPrice": 90.00,
+  "totalBeforeDiscount": 100.00,
   "couponCode": "SAVE10",
   "items": [
     {
-      "productId": 1,
+      "productName": "",
       "quantity": 2,
-      "unitPrice": 50.00,
-      "totalPrice": 100.00
+      "price": 50.00
     }
   ],
-  "createdAt": "2024-01-01T00:00:00"
+  "status": "PENDING"
 }
 ```
 
@@ -181,15 +176,17 @@ Response:
 [
   {
     "id": 123,
-    "userId": 1,
-    "status": "COMPLETED",
-    "totalAmount": 100.00,
-    "discountAmount": 10.00,
-    "finalAmount": 90.00,
-    "paymentToken": "token123",
+    "totalPrice": 90.00,
+    "totalBeforeDiscount": 100.00,
     "couponCode": "SAVE10",
-    "items": [],
-    "createdAt": "2024-01-01T00:00:00"
+    "items": [
+      {
+        "productName": "",
+        "quantity": 2,
+        "price": 50.00
+      }
+    ],
+    "status": "COMPLETED"
   }
 ]
 ```
@@ -211,20 +208,19 @@ Query parameters:
 Response:
 ```json
 {
-  "content": [
+  "data": [
     {
       "id": 1,
       "name": "Product Name",
       "description": "Product description",
-      "price": 50.00,
       "category": "Electronics",
-      "stock": 100
+      "price": 50.00,
+      "amountInStock": 100
     }
   ],
   "page": 0,
   "size": 10,
-  "totalElements": 100,
-  "totalPages": 10
+  "totalElements": 100
 }
 ```
 
@@ -237,7 +233,8 @@ Request body:
 {
   "name": "Updated Name",
   "price": 55.00,
-  "stock": 15
+  "description": "Updated description",
+  "amountInStock": 15
 }
 ```
 
@@ -256,10 +253,9 @@ Request body:
 Response:
 ```json
 {
-  "discountType": "PERCENTAGE",
-  "discountValue": 10.00,
+  "discountAmount": 10.00,
   "originalAmount": 100.00,
-  "discountAmount": 90.00
+  "discountType": "PERCENTAGE"
 }
 ```
 

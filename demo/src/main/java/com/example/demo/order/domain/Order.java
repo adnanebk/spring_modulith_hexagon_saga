@@ -22,6 +22,7 @@ public class Order {
         order.setItems(items);
         order.setStatus(OrderStatus.PENDING);
         order.setTotalPrice(order.calculateTotalPrice());
+        order.setOriginalTotal(order.getTotalPrice());
 
         return order;
     }

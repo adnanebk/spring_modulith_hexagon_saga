@@ -109,7 +109,7 @@ class OrderSagaAcceptanceTest {
             assertEquals(OrderStatus.PENDING, order.getStatus());
             assertDecimalEquals(row.expectedAmountDue(), order.getTotalPrice());
             if (row.couponCode() == null) {
-                assertNull(order.getOriginalTotal());
+                assertDecimalEquals(row.expectedOriginalTotal(), order.getOriginalTotal());
                 assertNull(order.getCouponCode());
             } else {
                 assertDecimalEquals(row.expectedOriginalTotal(), order.getOriginalTotal());
@@ -127,7 +127,7 @@ class OrderSagaAcceptanceTest {
                                     new OrderedItem(2, 2)
                             ),
                             null,
-                            null,
+                            new BigDecimal("65.00"),
                             new BigDecimal("65.00")
                     ),
                     new ExampleRow(

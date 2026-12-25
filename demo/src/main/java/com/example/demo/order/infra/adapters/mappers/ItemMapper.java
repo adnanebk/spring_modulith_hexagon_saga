@@ -34,6 +34,6 @@ public class ItemMapper {
     }
 
     public OrderedItem toOrderedItem(ItemEntity itemEntity) {
-        return new OrderedItem(itemEntity.getProductId(), itemEntity.getProductId(), itemEntity.getPrice());
+        return new OrderedItem(itemEntity.getQuantity(), itemEntity.getProductId(), itemEntity.getPrice());
     }
 }

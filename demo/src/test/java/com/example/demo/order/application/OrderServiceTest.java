@@ -75,7 +75,7 @@ class OrderServiceTest {
         assertEquals(userId, capturedOrder.getUserId());
         assertEquals(2, capturedOrder.getItems().size());
         assertEquals(BigDecimal.valueOf(65), capturedOrder.getTotalPrice());
-        assertNull(capturedOrder.getOriginalTotal());
+        assertEquals(BigDecimal.valueOf(65), capturedOrder.getOriginalTotal());
         assertEquals(OrderStatus.PENDING, capturedOrder.getStatus());
         assertNull(capturedOrder.getCouponCode());
     }
