@@ -9,7 +9,7 @@ public class Order {
     private Integer id;
     private List<OrderedItem> items;
     private BigDecimal totalPrice;
-    private BigDecimal totalBeforeDiscount;
+    private BigDecimal originalTotal;
     private Integer userId;
     private OrderShipping shipping;
     private OrderStatus status;
@@ -31,7 +31,7 @@ public class Order {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
     public void applyDiscount(BigDecimal amountAfterDiscount, String couponCode) {
-        this.totalBeforeDiscount = this.totalPrice;
+        this.originalTotal = this.totalPrice;
         this.totalPrice = amountAfterDiscount;
         this.couponCode = couponCode;
     }
@@ -80,12 +80,12 @@ public class Order {
         this.userId = userId;
     }
 
-    public BigDecimal getTotalBeforeDiscount() {
-        return totalBeforeDiscount;
+    public BigDecimal getOriginalTotal() {
+        return originalTotal;
     }
 
-    public void setTotalBeforeDiscount(BigDecimal totalBeforeDiscount) {
-        this.totalBeforeDiscount = totalBeforeDiscount;
+    public void setOriginalTotal(BigDecimal originalTotal) {
+        this.originalTotal = originalTotal;
     }
 
     public String getCouponCode() {
