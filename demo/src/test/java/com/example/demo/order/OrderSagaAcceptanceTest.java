@@ -5,8 +5,6 @@ import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.events.OrderCompletedEvent;
 import com.example.demo.common.events.OrderPayedEvent;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
-import com.example.demo.common.events.OrderPlacedEvent;
-import com.example.demo.common.events.OrderShippedEvent;
 import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.ports.CouponServicePort;
 import com.example.demo.coupon.domain.AppliedCouponSummary;
@@ -19,7 +17,6 @@ import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
 import com.example.demo.payment.application.PaymentService;
-import com.example.demo.shipping.application.ShippingService;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ProductChangeRequest;
@@ -49,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class v {
+class OrderSagaAcceptanceTest {
 
     @Nested
     class OrderTotalsAndValidation {
@@ -61,6 +58,41 @@ class v {
                 BigDecimal expectedOriginalTotal,
                 BigDecimal expectedAmountDue
         ) {}
+
+        @Test
+        void applies_exactly_one_coupon_to_an_order() {
+            TestOrderContext context = TestOrderContext.withCatalog();
+
+            Order order = context.placeOrder(new OrderRequest(
+                    501,
+                    basket(new OrderedItem(1, 3), new OrderedItem(2, 2)),
+                    "attempt-501",
+                    "FIX10"
+            ));
+
+            assertEquals("FIX10", order.getCouponCode());
+            assertDecimalEquals(new BigDecimal("65.00"), order.getOriginalTotal());
+            assertDecimalEquals(new BigDecimal("55.00"), order.getTotalPrice());
+            assertEquals(1, context.orders.size());
+        }
+
+        @Test
+        void an_order_rejects_a_second_coupon_application() {
+            Order order = Order.create(
+                    501,
+                    basket(new OrderedItem(1, 3).withPrice(new BigDecimal("15.00")))
+            );
+            order.applyDiscount(new BigDecimal("35.00"), "FIX10");
+
+            assertThrows(
+                    BusinessException.class,
+                    () -> order.applyDiscount(new BigDecimal("30.00"), "SAVE20")
+            );
+
+            assertEquals("FIX10", order.getCouponCode());
+            assertDecimalEquals(new BigDecimal("45.00"), order.getOriginalTotal());
+            assertDecimalEquals(new BigDecimal("35.00"), order.getTotalPrice());
+        }
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("acceptedBasketExamples")
