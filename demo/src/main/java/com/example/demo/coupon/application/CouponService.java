@@ -61,6 +61,17 @@ public class CouponService implements CouponServicePort {
     public void saveCouponUsage(Integer orderId, Integer userId,String couponCode) {
         if(StringUtils.hasText(couponCode)){
             Integer couponId = findCouponByCode(couponCode).getId();
+            boolean alreadyRecorded = couponUsageRepositoryPort
+                    .findAllByUserIdAndCouponId(userId, couponId)
+                    .stream()
+                    .anyMatch(usage ->
+                            orderId != null
+                                    && orderId.equals(usage.getOrderId())
+                    );
+            if (alreadyRecorded) {
+                return;
+            }
+
             CouponUsage couponUsage = new CouponUsage(couponId,orderId,userId);
             couponUsageRepositoryPort.save(couponUsage);
         }

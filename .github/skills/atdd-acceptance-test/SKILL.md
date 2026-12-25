@@ -16,6 +16,8 @@ While the concrete examples use **Java / JUnit 5**, the behavioral rules apply t
    - Author assertions from the **specification's required business behavior**, never from what the existing code happens to return today.
    - Treat a failing acceptance test as a **valid signal** (a missing feature, bug, or unspoken ambiguity)—never weaken assertions, copy current quirks into expected rows, or add `if/else` workarounds just to turn the build green.
    - A failing acceptance test that accurately captures a business rule is more valuable than a passing test that locks in broken behavior.
+   - **Never change the test, its expected values, fixtures, support classes, or boundary doubles merely to make a failing specification test pass.** A failed test remains evidence of missing or incorrect implementation unless the specification itself is ambiguous or the test has a genuine defect; in that case, document or correct the test based on the specification, not on current behavior.
+   - Fix the production implementation or an independently proven contract defect, never the acceptance assertion or fake behavior, to suppress the red test.
 
 2. **Prefer Real Implementations; Isolate Only External Boundaries:**
    - Drive the system through its public boundary (application service, use case, controller, or domain facade) rather than internal helpers or raw database tables.
@@ -218,6 +220,7 @@ abstract class OrderStoreContractTest {
 ## Review Checklist (Definition of Done)
 
 - [ ] Assertions reflect the specification's required business behavior, not current code quirks.
+- [ ] A failing test was not made green by changing the test, expected result, fixtures, support classes, or boundary-double behavior.
 - [ ] Zero `@MockitoBean`, Mockito stubs, `ArgumentCaptor`, or `verify(...)` calls on internal collaborators.
 - [ ] External boundaries use honest in-memory doubles (per-instance deterministic clock/IDs, defensive copies, explicit missing/clamped behavior, recorded events).
 - [ ] In-memory fakes match port contract semantics (e.g., `Optional.empty()` on miss, no drift from real adapters).
