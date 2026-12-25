@@ -4,6 +4,7 @@ import com.example.demo.coupon.application.CouponService;
 import com.example.demo.coupon.domain.Coupon;
 import com.example.demo.coupon.domain.CouponUsage;
 import com.example.demo.coupon.domain.validators.CouponRuleValidator;
+import com.example.demo.coupon.domain.validators.RuleValidator;
 import com.example.demo.coupon.ports.CouponRepositoryPort;
 import com.example.demo.coupon.ports.CouponUsageRepositoryPort;
 
@@ -21,6 +22,17 @@ final class CouponAcceptanceTestSupport {
         return new CouponService(
                 new InMemoryCouponRepository(Map.of(coupon.getCode(), coupon)),
                 new CouponRuleValidator(List.of()),
+                new InMemoryCouponUsageRepository()
+        );
+    }
+
+    static CouponService couponServiceFor(
+            Coupon coupon,
+            List<? extends RuleValidator> validators
+    ) {
+        return new CouponService(
+                new InMemoryCouponRepository(Map.of(coupon.getCode(), coupon)),
+                new CouponRuleValidator(validators),
                 new InMemoryCouponUsageRepository()
         );
     }
