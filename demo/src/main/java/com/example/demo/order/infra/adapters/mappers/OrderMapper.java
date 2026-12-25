@@ -20,6 +20,7 @@ public class OrderMapper {
     public OrderEntity toEntity(Order order) {
         OrderEntity orderEntity = new OrderEntity();
         BeanUtils.copyProperties(order, orderEntity);
+        orderEntity.setTotalBeforeDiscount(order.getOriginalTotal());
         orderEntity.setItems(order.getItems().stream().map(itemMapper::toEntity).collect(Collectors.toList()));
         return orderEntity;
     }
@@ -27,6 +28,7 @@ public class OrderMapper {
     public Order toModel(OrderEntity orderEntity) {
         Order order = new Order();
         BeanUtils.copyProperties(orderEntity, order);
+        order.setOriginalTotal(orderEntity.getTotalBeforeDiscount());
         order.setItems(orderEntity.getItems().stream().map(itemMapper::toOrderedItem).collect(Collectors.toList()));
         return order;
     }
