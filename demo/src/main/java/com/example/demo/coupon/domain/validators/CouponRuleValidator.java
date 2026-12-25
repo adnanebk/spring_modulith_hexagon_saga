@@ -15,7 +15,7 @@ public class CouponRuleValidator {
     private final Map<RuleType, RuleValidator> map = new EnumMap<>(RuleType.class);
 
 
-    public CouponRuleValidator(List<RuleValidator> validators) {
+    public CouponRuleValidator(List<? extends RuleValidator> validators) {
         validators.forEach(v -> map.put(v.getRuleType(), v));
     }
 

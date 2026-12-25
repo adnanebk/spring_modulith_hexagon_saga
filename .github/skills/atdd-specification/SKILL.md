@@ -3,139 +3,110 @@ name: atdd-specification
 description: Creates Specification by Example documents with concrete input/output examples, business rules, and edge cases to define feature behavior before writing acceptance tests or code. Use when drafting new feature specifications, refining requirements, or preparing examples for ATDD.---
 ---
 
+# Skill: Creating ATDD Specifications by Example
+
 ## Overview
 
-This skill guides developers and QA engineers in translating **Specification by Example** documents (created using `atdd_specification_skills.md`) into reliable, readable, and maintainable automated acceptance tests—without using Given-When-Then (Gherkin) syntax.
+Acceptance Test-Driven Development (ATDD) relies on **Specification by Example** (SbE). Instead of relying on abstract technical documentation (like OpenAPI/Swagger specs) or rigid keywords, developers, QA, and business stakeholders collaborate to define how a feature should behave using concrete, real-world examples, tables, and plain language.
 
 ## Core Principles
 
-1. **Test Behavior, Not Implementation:** Drive the system through its public boundary (application service, controller, or domain facade) rather than internal helpers or database tables.
-2. **One Test per Distinct Behavior, Not per Row:**
-    * Group boundary values and input/output variations of the **same business rule** into a **single parameterized (data-driven) test**.
-    * Create **separate standalone tests** when the setup, side effects, or failure mode is different.
-3. **Prefer Fakes Over Mocks:** Use lightweight in-memory/fake adapters for external ports (catalog, discount engine, repositories) instead of Mockito stubs and `ArgumentCaptor`s. Acceptance tests should survive internal refactoring (e.g., renaming `repo.create()` to `repo.save()`).
-4. **Zero Branching Logic in Tests:** Avoid `if/else` statements inside assertions. If a test needs conditional logic, either add an explicit expected column to the example table or split the test into two focused tests.
-5. **Traceability to the Spec:** Name every test after the **business rule or outcome** it verifies so failures immediately explain what broke to both developers and stakeholders.
-6. **No Technical Noise in Test Names:** Avoid method names like `testPostEndpoint200`. Use plain domain language like `calculates_shipping_fee_based_on_membership_and_total`.
-7. **do not create tests just to validate current implementation , create tests to validate behavior even if the tests wil fail
+1. **No Technical Jargon:** Describe *what* the system does, not *how* it does it (avoid mentioning JSON keys, HTTP status codes, database tables, or UI selectors unless strictly required for business meaning).
 
-## Mapping Specifications to Tests
+2. **Concrete Over Abstract:** Replace vague terms like "valid user" or "large amount" with real data (e.g., `alice@example.com`, `$1,500.00`).
 
-| Specification Format | Recommended Test Structure | Why |
-| :--- | :--- | :--- |
-| **Decision / Example Table** (thresholds, tiers, math) | 1 Parameterized Test per table | Same assertion logic, clean matrix coverage, zero boilerplate |
-| **Direct Example Statement** (unique error, side effect) | 1 Standalone Test per example | Distinct failure signal, clear setup and verification |
-| **State-Transition Table** (workflow status changes) | 1 Parameterized Test (or split allowed vs. denied) | Keeps valid and invalid state transitions easy to audit |
+3. **One Rule per Example:** Keep each example focused on verifying a single business rule or outcome.
 
-## Practical Test Patterns (Pseudocode)
+4. **Shared Language:** Use the exact terminology spoken by the domain experts (Ubiquitous Language).
 
-### Pattern 1: Parameterized Test from a Decision Table
-*Maps directly to Example 2 in `atdd_specification_skills.md` (Shipping Fee Calculation).*
+## Structure of a Specification
 
-```text
-TEST_TABLE shipping_fee_calculation:
-  COLUMNS: membership | cart_total | expected_fee
-  ROWS:
-    Standard | 25.00 | 5.99   // Below threshold
-    Standard | 49.99 | 5.99   // Just below threshold
-    Standard | 50.00 | 0.00   // Meets threshold
-    VIP      | 10.00 | 0.00   // VIP always free
+Every specification file should follow this structure:
 
-  FOR EACH row:
-    result = calculate_shipping(row.membership, row.cart_total)
-    ASSERT result.fee == row.expected_fee
-```
+1. **Feature Title & Goal:** Why are we building this? (Value proposition).
 
-### Pattern 2: Standalone Tests from Direct Examples
-*Maps directly to Example 1 in `atdd_specification_skills.md` (Promotional Discount Codes).*
+2. **Business Rules:** High-level bullet points summarizing the constraints.
 
-```text
-TEST applies_summer20_discount_when_cart_meets_minimum:
-  cart = new Cart(total: 100.00)
-  result = apply_discount(cart, code: "SUMMER20")
+3. **Examples:** Concrete illustrations using tables, direct statements, or state-transition matrices.
 
-  ASSERT result.discount == 20.00
-  ASSERT result.new_total == 80.00
+## Formats for Writing Examples
 
-TEST rejects_summer20_and_shows_remaining_amount_when_below_minimum:
-  cart = new Cart(total: 40.00)
-  result = apply_discount(cart, code: "SUMMER20")
+Choose the format that makes the business rule easiest to read and verify:
 
-  ASSERT result.rejected == true
-  ASSERT result.new_total == 40.00
-  ASSERT result.message == "Add $10.00 more to use SUMMER20"
-```
+* **Example Tables (Decision Tables):** Best for rules with multiple inputs, calculations, or boundary conditions.
 
-### Pattern 3: State-Transition Test
-*Maps directly to Example 3 in `atdd_specification_skills.md` (Canceling an Order).*
+* **Direct Example Statements:** Best for simple cause-and-effect rules or error messages.
 
-```text
-TEST_TABLE order_cancellation_rules:
-  COLUMNS: initial_status | expected_allowed | expected_status | expected_message
-  ROWS:
-    Processing | true  | Canceled  | "Full refund initiated"
-    Shipped    | false | Shipped   | "Order already shipped. Please initiate a return after delivery."
-    Delivered  | false | Delivered | "Order already delivered. Please initiate a return."
+* **State-Transition Matrices:** Best for workflows where an item changes status over time.
 
-  FOR EACH row:
-    order = create_order(status: row.initial_status)
-    result = cancel_order(order.id)
+## Concrete Examples
 
-    ASSERT result.allowed == row.expected_allowed
-    ASSERT order.status == row.expected_status
-    ASSERT result.message CONTAINS row.expected_message
-```
+### Example 1: Direct Example Statements (Promotional Discount Codes)
 
-### Pattern 4: Parameterized Test with In-Memory Fakes (Hexagonal / Clean Architecture)
-*Use fakes to seed domain state and assert on returned values or persisted read state—never mocks or captors.*
+**Feature:** Promotional Discount Codes
+*Shoppers can apply a discount code at checkout to save money on their order.*
 
-```text
-TEST_TABLE accepts_basket_and_calculates_totals:
-  COLUMNS: example | basket | coupon_code | discount_amount | expected_original | expected_due
-  ROWS:
-    "no coupon"       | [(id: 2, qty: 2), (id: 3, qty: 1)] | null     | 0.00  | null  | 40.00
-    "valid coupon"    | [(id: 2, qty: 4), (id: 3, qty: 1)] | "SAVE15" | 15.00 | 70.00 | 55.00
+**Business Rules:**
 
-  FOR EACH row:
-    catalog_fake.seed(product(id: 2, price: 15.00, stock: 10), product(id: 3, price: 10.00, stock: 5))
-    discount_fake.register(row.coupon_code, row.discount_amount)
+* Code `SUMMER20` gives **20% off** orders of **\$50.00 or more**.
 
-    created = order_service.place_order(user_id: 11, items: row.basket, coupon: row.coupon_code)
-    saved   = order_store_fake.find_by_id(created.id)
+* Orders below **\$50.00** cannot use `SUMMER20` and must show the exact remaining amount needed.
 
-    ASSERT saved.items.size == row.basket.size
-    ASSERT saved.status == PENDING
-    ASSERT saved.total_price == row.expected_due
-    ASSERT saved.original_total == row.expected_original
-    ASSERT saved.coupon_code == row.coupon_code
-```
+**Examples:**
 
-## Test Writing Guidelines (Arrange - Act - Assert)
+* **Valid discount:** A shopper with **\$100.00** in their cart applies **`SUMMER20`**. The discount is **\$20.00**, and the new total is **\$80.00**.
 
-Keep each test readable in three simple blocks without any extra wrapper keywords:
+* **Below minimum spend:** A shopper with **\$40.00** in their cart applies **`SUMMER20`**. The code is rejected, the total remains **\$40.00**, and the message shown is: *"Add \$10.00 more to use SUMMER20"*.
 
-1. **Setup:** Seed the minimal domain state in fakes using concrete values from the specification.
-2. **Action:** Execute the single business action being tested and capture the returned result.
-3. **Verify:** Assert only the observable business outcomes (returned totals, persisted state, messages, or triggered domain events).
+### Example 2: Decision Table (Shipping Fee Calculation)
 
-## Anti-Patterns to Avoid
+**Feature:** Shipping Fee Calculation
+*Shipping cost depends on the order total and customer membership status.*
 
-| Bad Practice | Better Practice |
-| :--- | :--- |
-| Using Mockito `when(...)`, `verify(...)`, and `ArgumentCaptor` in acceptance tests | Use in-memory/fake adapters and assert on returned/stored domain state |
-| Branching assertions (`if (coupon == null) { ... } else { ... }`) | Add explicit expected columns to the table or split into separate tests |
-| Hardcoding assumptions inside parameterized tests (e.g., `assertEquals(2, items.size())`) | Derive assertions from the row input (e.g., `assertEquals(basket.size(), items.size())`) |
-| Writing 10 copy-pasted test methods for boundary values (`$49.99`, `$50.00`, `$50.01`) | Use 1 parameterized test with a clear data table |
-| Stuffing unrelated rules (auth, discount, and stock check) into one giant test | Split into separate tests—one per distinct failure mode |
-| Asserting on internal SQL queries or private helper calls | Assert on business outputs, new statuses, and user-facing messages |
-| Using vague helper factories like `createValidOrder()` that hide key test data | Pass the exact values that matter (`total: 40.00`, `status: Shipped`) |
+**Business Rules:**
 
-## Checklist Before Marking a Test Suite Done
+* Standard customers pay **\$5.99** for shipping on orders under **\$50.00**, and **\$0.00** on orders of **\$50.00 or more**.
 
-* [ ] Does every business rule in the spec map to at least one automated acceptance test?
-* [ ] Are related boundary/input rows grouped into parameterized tests?
-* [ ] Do distinct failure modes and side effects have their own clearly named tests?
-* [ ] Are external ports backed by in-memory fakes rather than mocks/argument captors?
-* [ ] Is the test body free of `if/else` branching assertions and hardcoded row assumptions?
-* [ ] Do tests run fast and deterministically without relying on shared mutable state?
-* [ ] Would a failing test message immediately tell you which business example broke?
+* VIP customers always receive free shipping regardless of order total.
+
+**Examples:**
+
+| Membership | Cart Total | Shipping Fee | Reason / Note | 
+| ----- | ----- | ----- | ----- | 
+| Standard | \$25.00 | \$5.99 | Below free shipping threshold (\$50) | 
+| Standard | \$49.99 | \$5.99 | Just below threshold | 
+| Standard | \$50.00 | \$0.00 | Meets free shipping threshold | 
+| VIP | \$10.00 | \$0.00 | VIPs always get free shipping | 
+
+### Example 3: State-Transition Table (Canceling an Order)
+
+**Feature:** Canceling an Order
+*Customers can cancel orders only before they are shipped.*
+
+**Examples:**
+
+| Order ID | Current Status | Customer Action | Result | New Status | Message / Side Effect | 
+| ----- | ----- | ----- | ----- | ----- | ----- | 
+| `#1042` | Processing | Request Cancellation | Allowed | Canceled | Full refund initiated to original payment method | 
+| `#1043` | Shipped | Request Cancellation | Denied | Shipped | *"Order already shipped. Please initiate a return after delivery."* | 
+| `#1044` | Delivered | Request Cancellation | Denied | Delivered | *"Order already delivered. Please initiate a return."* | 
+
+## Anti-Patterns to Avoid (Bad vs. Good)
+
+| Bad (Too Technical / Vague) | Good (Example-Driven / Clear) | 
+| ----- | ----- | 
+| `POST to /api/v1/users with valid JSON returns 200 OK` | `Sarah signs up with "sarah@example.com" -> Account is created and welcome email is sent` | 
+| `A user with a lot of points gets a reward` | `Mark has 500 loyalty points -> Unlocks a $10.00 voucher` | 
+| `Database updates the status column to 2` | `Subscription moves from "Trial" to "Active"` | 
+
+## Checklist Before Starting Development
+
+* \[ \] Does every example illustrate **one** clear business rule?
+
+* \[ \] Are real, concrete values used instead of placeholders?
+
+* \[ \] Can a non-technical stakeholder read and confirm every example is correct?
+
+* \[ \] Are edge cases and error states covered in the tables or statements?
+
+* \[ \] Is the specification free of API routes, payloads, and UI implementation details?

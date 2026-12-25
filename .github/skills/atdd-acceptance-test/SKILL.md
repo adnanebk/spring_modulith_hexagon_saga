@@ -12,6 +12,7 @@ While the concrete examples use **Java / JUnit 5**, the behavioral rules apply t
 ## Core Principles
 
 1. **Validate Required Behavior, Not the Current Implementation:**
+   - Create only tests without implementations, fix only compilation errors.
    - Author assertions from the **specification's required business behavior**, never from what the existing code happens to return today.
    - Treat a failing acceptance test as a **valid signal** (a missing feature, bug, or unspoken ambiguity)—never weaken assertions, copy current quirks into expected rows, or add `if/else` workarounds just to turn the build green.
    - A failing acceptance test that accurately captures a business rule is more valuable than a passing test that locks in broken behavior.
@@ -26,6 +27,7 @@ While the concrete examples use **Java / JUnit 5**, the behavioral rules apply t
    - Group boundary values and input/output variations of the **same business rule** into a **single parameterized (data-driven) test**.
    - Create **separate standalone tests** when the setup, side effects, or failure mode is different.
    - Group unrelated rules (e.g., pricing/totals vs. basket validation) into separate test classes or `@Nested` classes so failure reports map directly to the specification.
+   - Validate the rule with counter example
 
 4. **Drive Fixtures from the Example & Align Every Table Column:**
    - Avoid hardcoding catalog stock, prices, or fixed discount returns (e.g., always returning `55.00`) inside the test body. Pass or seed the scenario's data from the example row so the test genuinely verifies the rule rather than matching by coincidence.
