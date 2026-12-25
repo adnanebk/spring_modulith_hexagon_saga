@@ -27,7 +27,7 @@ While the concrete examples use **Java / JUnit 5**, the behavioral rules apply t
    - Group boundary values and input/output variations of the **same business rule** into a **single parameterized (data-driven) test**.
    - Create **separate standalone tests** when the setup, side effects, or failure mode is different.
    - Group unrelated rules (e.g., pricing/totals vs. basket validation) into separate test classes or `@Nested` classes so failure reports map directly to the specification.
-   - Validate the rule with counter example
+   - Validate the rule with counter example test if it not exists and it make sense
 
 4. **Drive Fixtures from the Example & Align Every Table Column:**
    - Avoid hardcoding catalog stock, prices, or fixed discount returns (e.g., always returning `55.00`) inside the test body. Pass or seed the scenario's data from the example row so the test genuinely verifies the rule rather than matching by coincidence.

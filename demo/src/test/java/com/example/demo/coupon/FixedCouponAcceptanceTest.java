@@ -4,20 +4,13 @@ import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.application.CouponService;
 import com.example.demo.coupon.domain.AppliedCouponSummary;
 import com.example.demo.coupon.domain.Coupon;
-import com.example.demo.coupon.domain.CouponUsage;
 import com.example.demo.coupon.domain.DiscountType;
-import com.example.demo.coupon.domain.validators.CouponRuleValidator;
-import com.example.demo.coupon.ports.CouponRepositoryPort;
-import com.example.demo.coupon.ports.CouponUsageRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,11 +82,7 @@ class FixedCouponAcceptanceTest {
     }
 
     private static CouponService couponServiceFor(Coupon coupon) {
-        return new CouponService(
-                new InMemoryCouponRepository(Map.of(coupon.getCode(), coupon)),
-                new CouponRuleValidator(List.of()),
-                new InMemoryCouponUsageRepository()
-        );
+        return CouponAcceptanceTestSupport.couponServiceFor(coupon);
     }
 
     private static Coupon coupon(String code, double fixedDiscount) {
@@ -106,30 +95,4 @@ class FixedCouponAcceptanceTest {
         return coupon;
     }
 
-    static class InMemoryCouponRepository implements CouponRepositoryPort {
-        private final Map<String, Coupon> coupons;
-
-        InMemoryCouponRepository(Map<String, Coupon> coupons) {
-            this.coupons = new HashMap<>(coupons);
-        }
-
-        @Override
-        public Optional<Coupon> findByCode(String couponCode) {
-            return Optional.ofNullable(coupons.get(couponCode));
-        }
-    }
-
-    static class InMemoryCouponUsageRepository implements CouponUsageRepositoryPort {
-        @Override
-        public List<CouponUsage> findAllByUserIdAndCouponId(
-                Integer userId,
-                Integer couponId
-        ) {
-            return List.of();
-        }
-
-        @Override
-        public void save(CouponUsage couponUsage) {
-        }
-    }
 }
