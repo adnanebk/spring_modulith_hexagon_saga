@@ -37,6 +37,18 @@ final class CouponAcceptanceTestSupport {
         );
     }
 
+    static CouponService couponServiceFor(
+            Coupon coupon,
+            List<? extends RuleValidator> validators,
+            InMemoryCouponUsageRepository usageRepository
+    ) {
+        return new CouponService(
+                new InMemoryCouponRepository(Map.of(coupon.getCode(), coupon)),
+                new CouponRuleValidator(validators),
+                usageRepository
+        );
+    }
+
     static final class InMemoryCouponRepository implements CouponRepositoryPort {
         private final Map<String, Coupon> coupons;
 
@@ -51,16 +63,25 @@ final class CouponAcceptanceTestSupport {
     }
 
     static final class InMemoryCouponUsageRepository implements CouponUsageRepositoryPort {
+        private final Map<Integer, List<CouponUsage>> usages = new HashMap<>();
+
         @Override
         public List<CouponUsage> findAllByUserIdAndCouponId(
                 Integer userId,
                 Integer couponId
         ) {
-            return List.of();
+            return List.copyOf(usages.getOrDefault(userId, List.of()))
+                    .stream()
+                    .filter(usage -> couponId.equals(usage.getCouponId()))
+                    .toList();
         }
 
         @Override
         public void save(CouponUsage couponUsage) {
+            usages.computeIfAbsent(
+                    couponUsage.getUserId(),
+                    ignored -> new java.util.ArrayList<>()
+            ).add(couponUsage);
         }
     }
 }
