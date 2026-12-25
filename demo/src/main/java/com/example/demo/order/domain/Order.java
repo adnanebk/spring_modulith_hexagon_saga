@@ -1,6 +1,7 @@
 package com.example.demo.order.domain;
 
 import com.example.demo.common.data.OrderedItem;
+import com.example.demo.common.exceptions.BusinessException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -31,6 +32,9 @@ public class Order {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
     public void applyDiscount(BigDecimal amountAfterDiscount, String couponCode) {
+        if (this.couponCode != null && !this.couponCode.isBlank()) {
+            throw new BusinessException("Exactly one coupon may be applied to an order");
+        }
         this.originalTotal = this.totalPrice;
         this.totalPrice = amountAfterDiscount;
         this.couponCode = couponCode;
