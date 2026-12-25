@@ -1,50 +1,48 @@
-# Coupon Application Specification
+# Coupon Application
 
-## Apply a coupon
+A shopper can apply one coupon to an order before completing the order. The coupon reduces the order amount only when every configured eligibility rule passes.
 
-**Endpoint:** `POST /api/v1/coupons/{couponCode}/applications`
+## Business rules
 
-Example request:
-
-```json
-{
-  "userId": 3,
-  "amount": 100.00
-}
-```
-
-The response fields are `discountAmount`, `originalAmount`, and `discountType`.
+- Exactly one coupon may be applied to an order.
+- A fixed coupon cannot reduce the order below $0.00. If its fixed discount is greater than the order amount, the coupon is rejected.
+- Percentage discounts are rounded to the nearest cent using half-up rounding.
+- The minimum-order rule is inclusive: an order exactly equal to the minimum amount passes.
+- A once-per-user coupon is considered used only after an order using that coupon completes successfully.
+- A coupon may be used again if no completed order has used it before.
+- Coupon usage is recorded only after a completed order event. Applying a coupon to an incomplete or canceled order does not record usage.
+- Receiving the same completed order event more than once records coupon usage only once.
+- A coupon remains valid through its expiration date. It is not valid after that date.
+- Start dates are not enforced; coupons are available whenever their other rules pass.
+- A missing or unknown coupon code is not found.
+- A coupon with no configured rules passes eligibility.
 
 ## Application examples
 
-Seed coupons and usage history as shown. The current API has no public coupon-creation endpoint.
-
-| Coupon setup | Request | Expected result |
+| Coupon setup | Shopper and order | Result |
 | --- | --- | --- |
-| Fixed discount `10`, no rules | User `3`, amount `100.00` | `discountAmount=90.00`, `originalAmount=100.00`, `discountType="FIXED"` |
-| Fixed discount `200`, no rules | User `3`, amount `100.00` | `discountAmount=0`, never a negative amount |
-| Percentage discount `20`, no rules | User `3`, amount `100.00` | `discountAmount=80.00`, `discountType="PERCENTAGE"` |
-| Percentage discount `12.5`, no rules | User `3`, amount `1.00` | `discountAmount=0.87` (the calculated discount `0.125` rounds half-up to `0.13`) |
-| Minimum-amount rule value `50` | Amount `50.00` | Rule passes |
-| Minimum-amount rule value `50` | Amount `49.99` | Status `400`; problem detail title `Bad client request` |
-| Once-per-user rule; no prior usage for user `3` | User `3` | Rule passes |
-| Once-per-user rule; prior usage exists for user `3` | User `3` | Status `400`; problem detail title `Bad client request` |
-| Expiration end date is today | Any eligible user and amount | Expiration rule passes |
-| Expiration end date was yesterday | Any eligible user and amount | Status `400`; problem detail title `Bad client request` |
-| No coupon exists for the requested code | Any request body | Status `404`; problem detail title `Resource Not Found` |
+| Fixed discount of $10.00, no rules | Shopper 3, order $100.00 | Coupon applies; final payable amount is $90.00 |
+| Fixed discount of $200.00, no rules | Shopper 3, order $100.00 | Coupon is rejected; order remains $100.00 |
+| Percentage discount of 20%, no rules | Shopper 3, order $100.00 | Coupon applies; final payable amount is $80.00 |
+| Percentage discount of 12.5%, no rules | Shopper 3, order $1.00 | The 12.5% discount rounds to $0.13; final payable amount is $0.87 |
+| Minimum amount of $50.00 | Order $50.00 | Rule passes |
+| Minimum amount of $50.00 | Order $49.99 | Coupon is rejected with message `Minimum amount not met` |
+| Once-per-user rule; no completed usage | Shopper 3 | Rule passes |
+| Once-per-user rule; one completed order used by shopper 3 | Shopper 3 | Coupon is rejected with message `Coupon already used` |
+| Expiration date is today | Eligible shopper and order | Coupon passes the expiration rule |
+| Expiration date was yesterday | Eligible shopper and order | Coupon is rejected with message `Coupon expired` |
+| No coupon exists for the code | Any shopper and order | Coupon is not found |
+| Coupon code is missing or blank | Any shopper and order | Coupon is not found |
 
-Every configured coupon rule must pass. A coupon with no rules currently passes eligibility.
+## Coupon usage examples
 
-## Usage recording examples
-
-| Completed order event | Expected persistence action |
+| Completed order event | Result |
 | --- | --- |
-| `couponCode="SAVE10"`, order `501`, user `3` | Save usage for that order, user, and coupon |
-| `couponCode=""` or `null` | Do not save coupon usage |
-| Coupon is applied, but no order-completed event is handled | Do not save coupon usage |
+| Coupon `SAVE10`, order 501, shopper 3 | Usage is recorded for order 501, shopper 3, and coupon `SAVE10` |
+| Same coupon and order event is received again | No duplicate usage is recorded |
+| Coupon code is blank or missing | No coupon usage is recorded |
+| The coupon was applied, but the order never completes | No coupon usage is recorded |
 
-## Known gaps
+## Response terminology
 
-- Despite its name, `discountAmount` currently contains the final payable amount, not the amount deducted.
-- The expiration validator checks the end date but does not check the coupon start date.
-- Usage is recorded only after order completion, not at coupon-application time.
+Until the field names are changed later, `discountAmount` means the **final payable amount**, not the amount deducted. `originalAmount` means the order amount before the coupon.
