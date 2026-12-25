@@ -26,6 +26,12 @@ public class Coupon {
  public boolean isEligible(List<CouponUsage> usageHistory, BigDecimal totalAmount, CouponRuleValidator couponValidator){
      ApplyCouponRequest request =
              new ApplyCouponRequest(this, usageHistory, totalAmount);
+
+        if (DiscountType.FIXED.equals(discountType)
+                && BigDecimal.valueOf(discount).compareTo(totalAmount) > 0) {
+            return false;
+        }
+
         return  rules.stream()
                 .allMatch(rule -> couponValidator.validate(rule,request));
     }
