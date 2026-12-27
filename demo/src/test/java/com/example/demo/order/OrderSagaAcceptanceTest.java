@@ -5,6 +5,7 @@ import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.events.OrderCompletedEvent;
 import com.example.demo.common.events.OrderPayedEvent;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
+import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.ports.CouponServicePort;
 import com.example.demo.coupon.domain.AppliedCouponSummary;
@@ -12,6 +13,7 @@ import com.example.demo.coupon.infra.adapters.CouponListenerEvents;
 import com.example.demo.order.application.OrderService;
 import com.example.demo.order.domain.Order;
 import com.example.demo.order.domain.OrderStatus;
+import com.example.demo.order.infra.adapters.OrderListener;
 import com.example.demo.order.ports.in.OrderRequest;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
@@ -42,6 +44,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -259,6 +262,125 @@ class OrderSagaAcceptanceTest {
 
             context.complete(order.getId());
 
+            assertEquals(OrderStatus.COMPLETED, context.orders.get(order.getId()).getStatus());
+        }
+    }
+
+    @Nested
+    class CompensationRecovery {
+
+        @Test
+        void failed_stock_return_stays_observable_and_does_not_cancel_until_retry_succeeds() {
+            TestOrderContext context = TestOrderContext.withCatalog();
+            FailOnceProductRepository repository = new FailOnceProductRepository(Map.of(
+                    1, product(1, "Widget", "15.00", 10)
+            ));
+            RecordingPublisher publisher = new RecordingPublisher();
+            StockService stockService = new StockService(repository, publisher);
+            OrderListener orderListener = new OrderListener(context.orderService);
+
+            Order order = context.placeOrder(new OrderRequest(
+                    501,
+                    basket(new OrderedItem(1, 2)),
+                    "attempt-501",
+                    null
+            ));
+            OrderDetails details = details(order.getId(), 501, 1, 2, "attempt-501", null);
+
+            stockService.updateProductQuantity(details);
+            repository.failNextUpdate();
+
+            IllegalStateException failure = assertThrows(
+                    IllegalStateException.class,
+                    () -> stockService.rollbackProductQuantity(details, "Payment declined")
+            );
+
+            assertEquals("Simulated stock update failure", failure.getMessage());
+            assertEquals(8, repository.quantity(1));
+            assertNotEquals(OrderStatus.CANCELLED, context.orders.get(order.getId()).getStatus());
+
+            stockService.rollbackProductQuantity(details, "Payment declined");
+            OrderStockFailedEvent returnedStock = publisher.events.stream()
+                    .filter(OrderStockFailedEvent.class::isInstance)
+                    .map(OrderStockFailedEvent.class::cast)
+                    .findFirst()
+                    .orElseThrow();
+            orderListener.handle(returnedStock);
+
+            assertEquals(10, repository.quantity(1));
+            assertEquals(OrderStatus.CANCELLED, context.orders.get(order.getId()).getStatus());
+        }
+    }
+
+    @Nested
+    class DuplicatePhaseNotifications {
+
+        @Test
+        void repeated_stock_reservation_reserves_stock_only_once() {
+            InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
+                    1, product(1, "Widget", "15.00", 10)
+            ));
+            RecordingPublisher publisher = new RecordingPublisher();
+            StockService stockService = new StockService(repository, publisher);
+            OrderDetails details = details(601, 501, 1, 2, "attempt-601", null);
+
+            stockService.updateProductQuantity(details);
+            stockService.updateProductQuantity(details);
+
+            assertEquals(8, repository.quantity(1));
+        }
+
+        @Test
+        void repeated_payment_decline_applies_stock_return_compensation_only_once() {
+            TestOrderContext context = TestOrderContext.withCatalog();
+            InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
+                    1, product(1, "Widget", "15.00", 10)
+            ));
+            repository.updateQuantities(Map.of(1, 8));
+            RecordingPublisher publisher = new RecordingPublisher();
+            StockService stockService = new StockService(repository, publisher);
+            OrderListener orderListener = new OrderListener(context.orderService);
+            OrderDetails details = details(601, 501, 1, 2, "attempt-601", null);
+            Order order = context.placeOrder(new OrderRequest(
+                    501,
+                    basket(new OrderedItem(1, 2)),
+                    "attempt-601",
+                    null
+            ));
+
+            stockService.rollbackProductQuantity(details, "Payment declined");
+            stockService.rollbackProductQuantity(details, "Payment declined");
+            orderListener.handle(new com.example.demo.common.events.OrderStockFailedEvent(
+                    order.getId(),
+                    "Payment declined"
+            ));
+
+            assertEquals(10, repository.quantity(1));
+            assertEquals(OrderStatus.CANCELLED, context.orders.get(order.getId()).getStatus());
+        }
+
+        @Test
+        void delayed_failure_after_completion_does_not_move_order_backward() {
+            TestOrderContext context = TestOrderContext.withCatalog();
+            InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
+                    1, product(1, "Widget", "15.00", 10)
+            ));
+            repository.updateQuantities(Map.of(1, 8));
+            OrderListener orderListener = new OrderListener(context.orderService);
+            Order order = context.placeOrder(new OrderRequest(
+                    501,
+                    basket(new OrderedItem(1, 2)),
+                    "attempt-601",
+                    null
+            ));
+
+            context.complete(order.getId());
+            orderListener.handle(new com.example.demo.common.events.OrderStockFailedEvent(
+                    order.getId(),
+                    "Delayed stock failure"
+            ));
+
+            assertEquals(8, repository.quantity(1));
             assertEquals(OrderStatus.COMPLETED, context.orders.get(order.getId()).getStatus());
         }
     }
@@ -488,6 +610,12 @@ class OrderSagaAcceptanceTest {
             return ids.stream()
                     .map(products::get)
                     .filter(java.util.Objects::nonNull)
+                    .map(stored -> product(
+                            stored.getId(),
+                            stored.getName(),
+                            stored.getPrice().toPlainString(),
+                            stored.getAmountInStock()
+                    ))
                     .toList();
         }
 
@@ -504,6 +632,27 @@ class OrderSagaAcceptanceTest {
         @Override
         public void partialUpdate(ProductChangeRequest changeRequest) {
             throw new UnsupportedOperationException();
+        }
+    }
+
+    static class FailOnceProductRepository extends InMemoryProductRepository {
+        private boolean failNextUpdate;
+
+        FailOnceProductRepository(Map<Integer, Product> products) {
+            super(products);
+        }
+
+        void failNextUpdate() {
+            failNextUpdate = true;
+        }
+
+        @Override
+        public void updateQuantities(Map<Integer, Integer> quantities) {
+            if (failNextUpdate) {
+                failNextUpdate = false;
+                throw new IllegalStateException("Simulated stock update failure");
+            }
+            super.updateQuantities(quantities);
         }
     }
 
