@@ -69,15 +69,15 @@ public class OrderService implements OrderServicePort {
     @Transactional
     @Override
     public void cancelOrder(Integer orderId, String message) {
-        orderRepoPort.updateStatus(orderId, OrderStatus.CANCELLED);
-        publisher.publishEvent(new OrderCanceledEvent(orderId,message));
+        if(orderRepoPort.updateStatusIfPending(orderId, OrderStatus.CANCELLED))
+            publisher.publishEvent(new OrderCanceledEvent(orderId, message));
     }
 
     @Transactional
     @Override
     public void completeOrder(OrderDetails orderDetails) {
-        orderRepoPort.updateStatus(orderDetails.orderId(), OrderStatus.COMPLETED);
-        this.publisher.publishEvent(new OrderCompletedEvent(orderDetails.orderId(), orderDetails.userId(), orderDetails.couponCode()));
+        if(orderRepoPort.updateStatusIfPending(orderDetails.orderId(), OrderStatus.COMPLETED))
+          this.publisher.publishEvent(new OrderCompletedEvent(orderDetails.orderId(), orderDetails.userId(), orderDetails.couponCode()));
     }
     @Transactional(readOnly = true)
     @Override

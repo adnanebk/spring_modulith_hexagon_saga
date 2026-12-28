@@ -14,4 +14,6 @@ public interface StockServicePort {
     List<ProductInStock> getProducts(List<Integer> productIds);
 
     void cancelProductReservation(Exception e, OrderDetails orderDetails);
+
+    void recordFailedRollback(Exception e, OrderDetails orderDetails);
 }

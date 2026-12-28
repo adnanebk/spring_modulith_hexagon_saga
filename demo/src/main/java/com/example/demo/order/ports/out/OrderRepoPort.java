@@ -8,8 +8,7 @@ import java.util.Optional;
 
 public interface OrderRepoPort {
     Integer create(Order order);
-    void updateStatus(Integer id, OrderStatus status);
-
+    boolean updateStatusIfPending(Integer id, OrderStatus status);
     Optional<String> findCouponCodeById(Integer orderId);
 
     List<Order> findByUserId(Integer userId);

@@ -26,15 +26,15 @@ public class OrderRepo implements OrderRepoPort {
 
 
     @Override
-    @CacheEvict(value = "orders", key = "#order.userId")
+    @CacheEvict(value = "orders", key = "#p0.userId")
     public Integer create(Order order) {
         OrderEntity entity = orderMapper.toEntity(order);
         return  orderSpringRepo.save(entity).getId();
     }
 
     @Override
-    public void updateStatus(Integer id, OrderStatus status) {
-        orderSpringRepo.updateStatus(id, status);
+    public boolean updateStatusIfPending(Integer id, OrderStatus status) {
+        return orderSpringRepo.updateStatus(id, status)==1;
     }
 
     @Override

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -16,10 +17,17 @@ public interface OrderSpringRepo extends CrudRepository<OrderEntity, Integer> {
 
 
 
-    @Transactional
-    @Modifying(clearAutomatically = true,flushAutomatically = true)
-    @Query("UPDATE OrderEntity o SET o.status = :status  WHERE o.id= :id")
-    void updateStatus(Integer id, OrderStatus status);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE OrderEntity o
+        SET o.status = :targetStatus
+        WHERE o.id = :id
+          AND o.status = OrderStatus.PENDING
+        """)
+    int updateStatus(
+            @Param("id") Integer orderId,
+            @Param("targetStatus") OrderStatus targetStatus
+    );
 
     @Query("SELECT o.couponCode FROM OrderEntity o WHERE o.id = :id")
     Optional<String> findCouponCodeById(Integer id);

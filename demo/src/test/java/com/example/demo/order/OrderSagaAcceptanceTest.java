@@ -22,9 +22,11 @@ import com.example.demo.payment.application.PaymentService;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ProductChangeRequest;
+import com.example.demo.stock.domain.ReservationClaim;
 import com.example.demo.stock.domain.SearchProductRequest;
 import com.example.demo.stock.domain.page.ProductPage;
 import com.example.demo.stock.ports.out.ProductRepoPort;
+import com.example.demo.stock.ports.out.StockReservationPort;
 import com.example.demo.stock.ports.in.ProductInStock;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -203,7 +205,7 @@ class OrderSagaAcceptanceTest {
                     1, product(1, "Widget", "15.00", 10)
             ));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
             OrderDetails details = details(501, 501, 1, 3, "attempt-501", null);
 
             stockService.updateProductQuantity(details);
@@ -219,11 +221,11 @@ class OrderSagaAcceptanceTest {
             InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
                     2, product(2, "Hammer", "10.00", 5)
             ));
-            repository.updateQuantities(Map.of(2, 3));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
             OrderDetails details = details(502, 501, 2, 2, "attempt-502", null);
 
+            stockService.updateProductQuantity(details);
             stockService.rollbackProductQuantity(details, "Payment declined");
 
             assertEquals(5, repository.quantity(2));
@@ -238,7 +240,7 @@ class OrderSagaAcceptanceTest {
                     1, product(1, "Widget", "15.00", 10)
             ));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
 
             stockService.cancelProductReservation(
                     new BusinessException("Not enough stock for product 1"),
@@ -276,7 +278,8 @@ class OrderSagaAcceptanceTest {
                     1, product(1, "Widget", "15.00", 10)
             ));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            InMemoryStockReservationPort reservationPort = new InMemoryStockReservationPort();
+            StockService stockService = new StockService(repository, reservationPort, publisher);
             OrderListener orderListener = new OrderListener(context.orderService);
 
             Order order = context.placeOrder(new OrderRequest(
@@ -299,6 +302,7 @@ class OrderSagaAcceptanceTest {
             assertEquals(8, repository.quantity(1));
             assertNotEquals(OrderStatus.CANCELLED, context.orders.get(order.getId()).getStatus());
 
+            reservationPort.rollbackFailedTransaction(order.getId());
             stockService.rollbackProductQuantity(details, "Payment declined");
             OrderStockFailedEvent returnedStock = publisher.events.stream()
                     .filter(OrderStockFailedEvent.class::isInstance)
@@ -321,7 +325,7 @@ class OrderSagaAcceptanceTest {
                     1, product(1, "Widget", "15.00", 10)
             ));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
             OrderDetails details = details(601, 501, 1, 2, "attempt-601", null);
 
             stockService.updateProductQuantity(details);
@@ -336,9 +340,8 @@ class OrderSagaAcceptanceTest {
             InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
                     1, product(1, "Widget", "15.00", 10)
             ));
-            repository.updateQuantities(Map.of(1, 8));
             RecordingPublisher publisher = new RecordingPublisher();
-            StockService stockService = new StockService(repository, publisher);
+            StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
             OrderListener orderListener = new OrderListener(context.orderService);
             OrderDetails details = details(601, 501, 1, 2, "attempt-601", null);
             Order order = context.placeOrder(new OrderRequest(
@@ -348,6 +351,7 @@ class OrderSagaAcceptanceTest {
                     null
             ));
 
+            stockService.updateProductQuantity(details);
             stockService.rollbackProductQuantity(details, "Payment declined");
             stockService.rollbackProductQuantity(details, "Payment declined");
             orderListener.handle(new com.example.demo.common.events.OrderStockFailedEvent(
@@ -362,10 +366,6 @@ class OrderSagaAcceptanceTest {
         @Test
         void delayed_failure_after_completion_does_not_move_order_backward() {
             TestOrderContext context = TestOrderContext.withCatalog();
-            InMemoryProductRepository repository = new InMemoryProductRepository(Map.of(
-                    1, product(1, "Widget", "15.00", 10)
-            ));
-            repository.updateQuantities(Map.of(1, 8));
             OrderListener orderListener = new OrderListener(context.orderService);
             Order order = context.placeOrder(new OrderRequest(
                     501,
@@ -375,13 +375,11 @@ class OrderSagaAcceptanceTest {
             ));
 
             context.complete(order.getId());
-            orderListener.handle(new com.example.demo.common.events.OrderStockFailedEvent(
-                    order.getId(),
-                    "Delayed stock failure"
-            ));
+            orderListener.handle(new OrderStockFailedEvent(order.getId(), "Delayed stock failure"));
 
-            assertEquals(8, repository.quantity(1));
             assertEquals(OrderStatus.COMPLETED, context.orders.get(order.getId()).getStatus());
+            assertFalse(context.publisher.events.stream()
+                    .anyMatch(com.example.demo.common.events.OrderCanceledEvent.class::isInstance));
         }
     }
 
@@ -533,11 +531,13 @@ class OrderSagaAcceptanceTest {
         }
 
         @Override
-        public void updateStatus(Integer id, OrderStatus status) {
+        public synchronized boolean updateStatusIfPending(Integer id, OrderStatus status) {
             Order order = orders.get(id);
-            if (order != null) {
-                order.setStatus(status);
+            if (order == null || order.getStatus() != OrderStatus.PENDING) {
+                return false;
             }
+            order.setStatus(status);
+            return true;
         }
 
         @Override
@@ -552,6 +552,7 @@ class OrderSagaAcceptanceTest {
                     .filter(order -> order.getUserId().equals(userId))
                     .toList();
         }
+
     }
 
     static class InMemoryProductClient implements ProductClientPort {
@@ -591,6 +592,79 @@ class OrderSagaAcceptanceTest {
         @Override
         public void publishEvent(ApplicationEvent event) {
             events.add(event);
+        }
+    }
+
+    static class InMemoryStockReservationPort implements StockReservationPort {
+        private final Map<Integer, Reservation> reservations = new HashMap<>();
+
+        @Override
+        public synchronized ReservationClaim claimForReservation(
+                Integer orderId,
+                Map<Integer, Integer> requestedQuantities
+        ) {
+            Reservation existing = reservations.get(orderId);
+            if (existing != null) {
+                if (existing.reserved) {
+                    return ReservationClaim.ALREADY_RESERVED;
+                }
+                return existing.rolledBack || existing.rejected
+                        ? ReservationClaim.ALREADY_HANDLED
+                        : ReservationClaim.PENDING;
+            }
+            reservations.put(orderId, new Reservation(requestedQuantities));
+            return ReservationClaim.CLAIMED;
+        }
+
+        @Override
+        public synchronized void markReserved(Integer orderId) {
+            Reservation reservation = reservations.get(orderId);
+            if (reservation == null) {
+                throw new IllegalStateException("Reservation not found");
+            }
+            reservation.reserved = true;
+        }
+
+        @Override
+        public synchronized Optional<Map<Integer, Integer>> getReservedQuantitiesAndMarkRolledBack(Integer orderId) {
+            Reservation reservation = reservations.get(orderId);
+            if (reservation == null || !reservation.reserved || reservation.rolledBack) {
+                return Optional.empty();
+            }
+            reservation.rolledBack = true;
+            return Optional.of(Map.copyOf(reservation.quantities));
+        }
+
+        synchronized void rollbackFailedTransaction(Integer orderId) {
+            Reservation reservation = reservations.get(orderId);
+            if (reservation != null) {
+                reservation.rolledBack = false;
+            }
+        }
+
+        @Override
+        public synchronized boolean markRejected(Integer orderId) {
+            Reservation reservation = reservations.get(orderId);
+            if (reservation == null) {
+                reservation = new Reservation(Map.of());
+                reservations.put(orderId, reservation);
+            }
+            if (reservation.reserved || reservation.rolledBack || reservation.rejected) {
+                return false;
+            }
+            reservation.rejected = true;
+            return true;
+        }
+
+        private static class Reservation {
+            private final Map<Integer, Integer> quantities;
+            private boolean reserved;
+            private boolean rolledBack;
+            private boolean rejected;
+
+            private Reservation(Map<Integer, Integer> quantities) {
+                this.quantities = Map.copyOf(quantities);
+            }
         }
     }
 

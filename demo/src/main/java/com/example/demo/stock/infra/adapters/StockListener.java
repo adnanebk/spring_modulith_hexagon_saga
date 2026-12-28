@@ -1,47 +1,38 @@
 package com.example.demo.stock.infra.adapters;
 
-import com.example.demo.common.data.OrderDetails;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
-import com.example.demo.common.events.OrderStockFailedEvent;
+import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.stock.ports.in.StockServicePort;
 import org.springframework.modulith.events.ApplicationModuleListener;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Recover;
-import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 
 @Component
-@Retryable(
-        retryFor = { ObjectOptimisticLockingFailureException.class },
-        maxAttempts = 3,
-        backoff = @Backoff(delay = 500, multiplier = 2.0)
-)
 public class StockListener {
 
     private final StockServicePort stockService;
+
     public StockListener(StockServicePort stockService) {
         this.stockService = stockService;
     }
 
-    @ApplicationModuleListener
-    public void handle(OrderPlacedEvent event){
-        OrderDetails orderDetails = event.orderDetails();
-            stockService.updateProductQuantity(orderDetails);
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
+    public void handle(OrderPlacedEvent event) {
+        try {
+            stockService.updateProductQuantity(event.orderDetails());
+        } catch (BusinessException e) {
+            stockService.cancelProductReservation(e, event.orderDetails());
+        }
     }
 
-    @ApplicationModuleListener
-    public void handle(OrderPaymentFailedEvent event){
-        stockService.rollbackProductQuantity(event.orderDetails(),event.message());
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
+    public void handle(OrderPaymentFailedEvent event) {
+        try {
+            stockService.rollbackProductQuantity(event.orderDetails(), event.message());
+        } catch (RuntimeException e) {
+            stockService.recordFailedRollback(e, event.orderDetails());
+            throw e;
+        }
     }
-    @Recover
-    public void recover(Exception e,OrderPaymentFailedEvent event) {
-        stockService.cancelProductReservation(e, event.orderDetails());
-    }
-    @Recover
-    public void recover(Exception e,OrderPlacedEvent event) {
-        stockService.cancelProductReservation(e, event.orderDetails());
-    }
-
 }
