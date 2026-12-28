@@ -30,7 +30,7 @@ public class OrderValidator {
     public static void validateItemsAvailability(Map<Integer, ProductInStock> productsMap, List<OrderedItem> orderItems) {
         for (OrderedItem item : orderItems) {
             ProductInStock stock = productsMap.get(item.productId());
-            if (stock == null || item.quantity() > stock.quantity()) {
+            if (item.quantity() == null || item.quantity() <= 0 || stock == null || item.quantity() > stock.quantity()) {
                 throw new BusinessException("Product " + item.productId() + " is not available in the requested quantity");
             }
         }
