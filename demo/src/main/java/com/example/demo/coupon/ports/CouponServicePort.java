@@ -1,6 +1,6 @@
 package com.example.demo.coupon.ports;
 
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import org.springframework.modulith.NamedInterface;
 
 import java.math.BigDecimal;

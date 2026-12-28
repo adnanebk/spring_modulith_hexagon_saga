@@ -8,11 +8,11 @@ import java.math.BigDecimal;
 
 
 @Component
-public class CouponClientPort implements DiscountClientPort {
+public class CouponClient implements DiscountClientPort {
 
     private final CouponServicePort couponServicePort;
 
-    public CouponClientPort(CouponServicePort couponServicePort) {
+    public CouponClient(CouponServicePort couponServicePort) {
         this.couponServicePort = couponServicePort;
     }
 

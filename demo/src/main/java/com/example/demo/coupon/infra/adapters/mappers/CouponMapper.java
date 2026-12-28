@@ -1,7 +1,7 @@
 package com.example.demo.coupon.infra.adapters.mappers;
 
 import com.example.demo.coupon.domain.Coupon;
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.infra.entities.CouponEntity;
 import com.example.demo.coupon.infra.dto.AppliedCouponResponseDto;
 import org.springframework.beans.BeanUtils;

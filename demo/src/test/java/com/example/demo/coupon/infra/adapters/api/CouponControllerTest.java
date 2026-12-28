@@ -1,6 +1,6 @@
 package com.example.demo.coupon.infra.adapters.api;
 
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.domain.DiscountType;
 import com.example.demo.coupon.infra.adapters.mappers.CouponMapper;
 import com.example.demo.coupon.infra.adapters.mappers.CouponRuleMapper;

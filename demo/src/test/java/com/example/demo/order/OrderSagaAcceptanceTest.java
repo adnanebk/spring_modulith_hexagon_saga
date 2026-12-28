@@ -8,7 +8,7 @@ import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.ports.CouponServicePort;
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.infra.adapters.CouponListenerEvents;
 import com.example.demo.order.application.OrderService;
 import com.example.demo.order.domain.Order;

@@ -1,7 +1,7 @@
 package com.example.demo.coupon;
 
 import com.example.demo.coupon.application.CouponService;
-import com.example.demo.coupon.domain.AppliedCouponSummary;
+import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.domain.Coupon;
 import com.example.demo.coupon.domain.DiscountType;
 import org.junit.jupiter.params.ParameterizedTest;
