@@ -9,6 +9,8 @@ import java.util.List;
 public interface StockServicePort {
     void updateProductQuantity(OrderDetails orderDetails);
 
+    void consumeProductReservation(Integer orderId);
+
     void rollbackProductQuantity(OrderDetails items, String message);
 
     List<ProductInStock> getProducts(List<Integer> productIds);

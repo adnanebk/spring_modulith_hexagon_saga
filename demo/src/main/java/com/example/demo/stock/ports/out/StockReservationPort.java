@@ -10,6 +10,8 @@ public interface StockReservationPort {
 
     void markReserved(Integer orderId);
 
+    void markConsumed(Integer orderId);
+
     Optional<Map<Integer, Integer>> getReservedQuantitiesAndMarkRolledBack(Integer orderId);
 
     boolean markRejected(Integer orderId);

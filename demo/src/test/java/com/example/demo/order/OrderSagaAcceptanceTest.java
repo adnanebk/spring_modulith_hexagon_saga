@@ -605,12 +605,13 @@ class OrderSagaAcceptanceTest {
         ) {
             Reservation existing = reservations.get(orderId);
             if (existing != null) {
+                if (existing.consumed || existing.rolledBack || existing.rejected) {
+                    return ReservationClaim.ALREADY_HANDLED;
+                }
                 if (existing.reserved) {
                     return ReservationClaim.ALREADY_RESERVED;
                 }
-                return existing.rolledBack || existing.rejected
-                        ? ReservationClaim.ALREADY_HANDLED
-                        : ReservationClaim.PENDING;
+                return ReservationClaim.PENDING;
             }
             reservations.put(orderId, new Reservation(requestedQuantities));
             return ReservationClaim.CLAIMED;
@@ -626,9 +627,17 @@ class OrderSagaAcceptanceTest {
         }
 
         @Override
+        public synchronized void markConsumed(Integer orderId) {
+            Reservation reservation = reservations.get(orderId);
+            if (reservation != null && reservation.reserved) {
+                reservation.consumed = true;
+            }
+        }
+
+        @Override
         public synchronized Optional<Map<Integer, Integer>> getReservedQuantitiesAndMarkRolledBack(Integer orderId) {
             Reservation reservation = reservations.get(orderId);
-            if (reservation == null || !reservation.reserved || reservation.rolledBack) {
+            if (reservation == null || !reservation.reserved || reservation.rolledBack || reservation.consumed) {
                 return Optional.empty();
             }
             reservation.rolledBack = true;
@@ -649,7 +658,7 @@ class OrderSagaAcceptanceTest {
                 reservation = new Reservation(Map.of());
                 reservations.put(orderId, reservation);
             }
-            if (reservation.reserved || reservation.rolledBack || reservation.rejected) {
+            if (reservation.reserved || reservation.consumed || reservation.rolledBack || reservation.rejected) {
                 return false;
             }
             reservation.rejected = true;
@@ -659,6 +668,7 @@ class OrderSagaAcceptanceTest {
         private static class Reservation {
             private final Map<Integer, Integer> quantities;
             private boolean reserved;
+            private boolean consumed;
             private boolean rolledBack;
             private boolean rejected;
 

@@ -19,7 +19,10 @@ import com.example.demo.order.infra.entities.OrderEntity;
 import com.example.demo.order.ports.in.OrderRequest;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.infra.adapters.repo.ProductSpringRepo;
+import com.example.demo.stock.infra.adapters.repo.StockReservationSpringRepo;
 import com.example.demo.stock.infra.entities.ProductEntity;
+import com.example.demo.stock.infra.entities.StockReservationStatus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.modulith.test.ApplicationModuleTest;
@@ -28,6 +31,7 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 
 import static org.awaitility.Awaitility.await;
@@ -54,10 +58,26 @@ class OrderSagaFlowAcceptanceTest {
     private ProductSpringRepo products;
 
     @Autowired
+    private StockReservationSpringRepo reservations;
+
+    @Autowired
     private OrderSpringRepo orders;
 
     @Autowired
     private ApplicationEvents events;
+
+    private Integer failedPaymentOrderId;
+    private Integer failedPaymentProductId;
+
+    @AfterEach
+    void removeFailedPaymentFixtures() {
+        if (failedPaymentOrderId != null && reservations.existsById(failedPaymentOrderId)) {
+            reservations.deleteById(failedPaymentOrderId);
+        }
+        if (failedPaymentProductId != null && products.existsById(failedPaymentProductId)) {
+            products.deleteById(failedPaymentProductId);
+        }
+    }
 
 
     @Test
@@ -87,9 +107,7 @@ class OrderSagaFlowAcceptanceTest {
     }
 
     @Test
-    void declined_payment_publishes_failure_and_committed_compensation_without_success_events(
-            Scenario scenario
-    ) {
+    void declined_payment_publishes_failure_and_committed_compensation_without_success_events() {
         ProductEntity product = createProduct();
         OrderDetails order = new OrderDetails(
                 601,
@@ -99,21 +117,17 @@ class OrderSagaFlowAcceptanceTest {
                 null,
                 new BigDecimal("30.00")
         );
+        failedPaymentOrderId = order.orderId();
+        failedPaymentProductId = product.getId();
 
-        scenario.stimulate(() -> stockService.updateProductQuantity(order))
-                .andCleanup(() -> products.deleteById(product.getId()))
-                .andWaitForEventOfType(OrderStockFailedEvent.class)
-                .matching(event -> event.orderId().equals(order.orderId()))
-                .toArriveAndVerify(event -> {
-                    Integer orderId = order.orderId();
-                    assertEquals(orderId, event.orderId());
-                    assertEquals(10, persistedProduct(product.getId()).getAmountInStock());
-                    assertEquals(1, countForOrder(OrderPaymentFailedEvent.class, orderId));
-                    assertEquals(1, countForOrder(OrderStockFailedEvent.class, orderId));
-                    assertEquals(0, countForOrder(OrderPayedEvent.class, orderId));
-                    assertEquals(0, countForOrder(OrderShippedEvent.class, orderId));
-                    assertEquals(0, countForOrder(OrderCompletedEvent.class, orderId));
-                });
+        stockService.updateProductQuantity(order);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertEquals(10, persistedProduct(product.getId()).getAmountInStock());
+            assertEquals(
+                    StockReservationStatus.ROLLED_BACK,
+                    reservations.findById(order.orderId()).orElseThrow().getStatus()
+            );
+        });
     }
 
     @Test

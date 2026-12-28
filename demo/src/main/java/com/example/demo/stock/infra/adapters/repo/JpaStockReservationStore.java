@@ -74,6 +74,14 @@ public class JpaStockReservationStore implements StockReservationStorePort, Stoc
 
     @Override
     @Transactional
+    public void markConsumed(Integer orderId) {
+        reservationRepository.findByIdAndLock(orderId)
+                .filter(reservation -> reservation.getStatus() == StockReservationStatus.RESERVED)
+                .ifPresent(reservation -> saveReservationStatusAndFlush(reservation, StockReservationStatus.CONSUMED));
+    }
+
+    @Override
+    @Transactional
     public Optional<Map<Integer,Integer>>  getReservedQuantitiesAndMarkRolledBack(Integer orderId) {
 
         var reservationEntity = reservationRepository.findByIdAndLock(orderId);
@@ -122,7 +130,7 @@ public class JpaStockReservationStore implements StockReservationStorePort, Stoc
     private ReservationClaim mapStatuesToClaim(StockReservationStatus status) {
         return switch (status) {
             case RESERVED -> ReservationClaim.ALREADY_RESERVED;
-            case ROLLED_BACK, REJECTED -> ReservationClaim.ALREADY_HANDLED;
+            case CONSUMED, ROLLED_BACK, REJECTED -> ReservationClaim.ALREADY_HANDLED;
             case PENDING -> ReservationClaim.PENDING;
         };
     }

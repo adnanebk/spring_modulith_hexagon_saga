@@ -1,5 +1,6 @@
 package com.example.demo.stock.infra.adapters;
 
+import com.example.demo.common.events.OrderCompletedEvent;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
 import com.example.demo.common.exceptions.BusinessException;
@@ -16,7 +17,10 @@ public class StockListener {
     public StockListener(StockServicePort stockService) {
         this.stockService = stockService;
     }
-
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
+    public void handle(OrderCompletedEvent event) {
+        stockService.consumeProductReservation(event.orderId());
+    }
     @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
     public void handle(OrderPlacedEvent event) {
         try {

@@ -89,6 +89,20 @@ public class StockService implements StockServicePort {
     @Override
     @Retryable(
             retryFor = {
+                    PessimisticLockingFailureException.class,
+                    ObjectOptimisticLockingFailureException.class
+            },
+            maxAttempts = 4,
+            backoff = @Backoff(delay = 100, multiplier = 2.0, random = true)
+    )
+    @Transactional
+    public void consumeProductReservation(Integer orderId) {
+        reservationPort.markConsumed(orderId);
+    }
+
+    @Override
+    @Retryable(
+            retryFor = {
                     ReservationInProgressException.class,
                     PessimisticLockingFailureException.class,
                     ObjectOptimisticLockingFailureException.class
