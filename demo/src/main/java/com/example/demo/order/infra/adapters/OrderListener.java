@@ -32,12 +32,6 @@ public class OrderListener {
     public void handle(OrderStockFailedEvent event){
         orderService.cancelOrder(event, event.message());
     }
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void handleRollback(OrderStockFailedEvent event){
-        orderService.cancelOrder(event, event.message());
-    }
 
     @ApplicationModuleListener
     public void handle(OrderShippedEvent event){
