@@ -43,11 +43,11 @@ public class CouponService implements CouponServicePort {
 
         coupon.validateEligibility(usageHistory, totalAmount, couponValidator);
 
-        BigDecimal finalAmount =
+        BigDecimal discountAmount =
                 coupon.calculateFinalAmount(totalAmount);
 
         return new AppliedCouponSummary(
-                finalAmount,
+                discountAmount,
                 totalAmount,
                 coupon.getDiscountType().toString()
         );

@@ -1,6 +1,5 @@
 package com.example.demo.coupon.public_api;
 
-import com.example.demo.coupon.domain.DiscountType;
 import org.springframework.modulith.NamedInterface;
 
 import java.math.BigDecimal;
