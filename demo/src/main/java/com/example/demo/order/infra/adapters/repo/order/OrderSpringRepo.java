@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +23,7 @@ public interface OrderSpringRepo extends CrudRepository<OrderEntity, Integer> {
         WHERE o.id = :id
           AND o.status = OrderStatus.PENDING
         """)
-    int updateStatus(
+    int updateStatusIfPending(
             @Param("id") Integer orderId,
             @Param("targetStatus") OrderStatus targetStatus
     );
@@ -32,6 +31,8 @@ public interface OrderSpringRepo extends CrudRepository<OrderEntity, Integer> {
     @Query("SELECT o.couponCode FROM OrderEntity o WHERE o.id = :id")
     Optional<String> findCouponCodeById(Integer id);
 
+    @Query("SELECT o.userId FROM OrderEntity o WHERE o.id = :id")
+    Optional<Integer> findUserIdById(@Param("id") Integer id);
 
     @EntityGraph(attributePaths = "items")
     @Query("SELECT o FROM OrderEntity o WHERE o.userId = :userId")
