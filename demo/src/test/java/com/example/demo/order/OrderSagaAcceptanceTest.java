@@ -282,7 +282,7 @@ class OrderSagaAcceptanceTest {
             RecordingPublisher publisher = new RecordingPublisher();
             InMemoryStockReservationPort reservationPort = new InMemoryStockReservationPort();
             StockService stockService = new StockService(repository, reservationPort, publisher);
-            OrderListener orderListener = new OrderListener(context.orderService);
+            OrderListener orderListener = new OrderListener(context.orderService,context.orderRepo);
 
             Order order = context.placeOrder(new OrderRequest(
                     501,
@@ -344,7 +344,7 @@ class OrderSagaAcceptanceTest {
             ));
             RecordingPublisher publisher = new RecordingPublisher();
             StockService stockService = new StockService(repository, new InMemoryStockReservationPort(), publisher);
-            OrderListener orderListener = new OrderListener(context.orderService);
+            OrderListener orderListener = new OrderListener(context.orderService,context.orderRepo);
             OrderDetails details = details(601, 501, 1, 2, "attempt-601", null);
             Order order = context.placeOrder(new OrderRequest(
                     501,
@@ -358,7 +358,7 @@ class OrderSagaAcceptanceTest {
             stockService.rollbackProductQuantity(details, "Payment declined");
             orderListener.handle(new com.example.demo.common.events.OrderStockFailedEvent(
                     order.getId(),
-                    "Payment declined"
+                    order.getUserId(), "Payment declined"
             ));
 
             assertEquals(10, repository.quantity(1));
@@ -368,7 +368,7 @@ class OrderSagaAcceptanceTest {
         @Test
         void delayed_failure_after_completion_does_not_move_order_backward() {
             TestOrderContext context = TestOrderContext.withCatalog();
-            OrderListener orderListener = new OrderListener(context.orderService);
+            OrderListener orderListener = new OrderListener(context.orderService,context.orderRepo);
             Order order = context.placeOrder(new OrderRequest(
                     501,
                     basket(new OrderedItem(1, 2)),
@@ -377,7 +377,7 @@ class OrderSagaAcceptanceTest {
             ));
 
             context.complete(order.getId());
-            orderListener.handle(new OrderStockFailedEvent(order.getId(), "Delayed stock failure"));
+            orderListener.handle(new OrderStockFailedEvent(order.getId(), order.getUserId(), "Delayed stock failure"));
 
             assertEquals(OrderStatus.COMPLETED, context.orders.get(order.getId()).getStatus());
             assertFalse(context.publisher.events.stream()
@@ -481,6 +481,7 @@ class OrderSagaAcceptanceTest {
         final OrderService orderService;
         final InMemoryProductClient productClient;
         final InMemoryDiscountClient discountClient;
+        public OrderRepoPort orderRepo;
 
         TestOrderContext() {
             productClient = new InMemoryProductClient(Map.of(
@@ -488,8 +489,9 @@ class OrderSagaAcceptanceTest {
                     2, new ProductInStock(2, new BigDecimal("10.00"), 5)
             ));
             discountClient = new InMemoryDiscountClient();
+            orderRepo = new InMemoryOrderRepository(orders,1);
             orderService = new OrderService(
-                    new InMemoryOrderRepository(orders, 1),
+                    orderRepo,
                     productClient,
                     publisher,
                     discountClient
@@ -547,6 +549,11 @@ class OrderSagaAcceptanceTest {
         public Optional<String> findCouponCodeById(Integer orderId) {
             Order order = orders.get(orderId);
             return order == null ? Optional.empty() : Optional.ofNullable(order.getCouponCode());
+        }
+
+        @Override
+        public void clearCache(Integer userId) {
+
         }
 
         @Override

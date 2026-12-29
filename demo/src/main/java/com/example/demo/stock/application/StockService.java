@@ -106,6 +106,7 @@ public class StockService implements StockServicePort {
     @Transactional
     public void rollbackProductQuantity(OrderDetails orderDetails, String message) {
         Integer orderId = orderDetails.orderId();
+        Integer userId = orderDetails.userId();
 
         reservationPort.getReservedQuantitiesAndMarkRolledBack(orderId)
                 .ifPresent(reservedQuantities -> {
@@ -119,7 +120,7 @@ public class StockService implements StockServicePort {
                         );
                         productRepoPort.updateQuantities(restoredQuantities);
                     }
-                    publisher.publishEvent(new OrderStockFailedEvent(orderId, message));
+                    publisher.publishEvent(new OrderStockFailedEvent(orderId,userId, message));
                 });
     }
 
@@ -138,7 +139,7 @@ public class StockService implements StockServicePort {
     public void cancelProductReservation(Exception e, OrderDetails orderDetails) {
         Integer orderId = orderDetails.orderId();
         if (reservationPort.markRejected(orderId)) {
-            publisher.publishEvent(new OrderStockFailedEvent(orderId, e.getMessage()));
+            publisher.publishEvent(new OrderStockFailedEvent(orderId, orderDetails.userId(), e.getMessage()));
         }
     }
 

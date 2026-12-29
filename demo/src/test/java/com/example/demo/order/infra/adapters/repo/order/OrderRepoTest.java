@@ -12,7 +12,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,12 +33,7 @@ class OrderRepoTest {
     void updateStatusEvictsOnlyTheUpdatedUsersOrders() {
         ordersCache.put(7, "user seven orders");
         ordersCache.put(8, "user eight orders");
-        when(orderSpringRepo.findUserIdById(42)).thenReturn(Optional.of(7));
-        when(orderSpringRepo.updateStatusIfPending(42, OrderStatus.CANCELLED)).thenReturn(1);
-
-        boolean updated = orderRepo.updateStatusIfPending(42, OrderStatus.CANCELLED);
-
-        assertTrue(updated);
+        orderRepo.clearCache(7);
         assertNull(ordersCache.get(7));
         assertEquals("user eight orders", ordersCache.get(8).get());
     }

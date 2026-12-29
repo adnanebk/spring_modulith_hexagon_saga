@@ -6,6 +6,7 @@ import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.events.OrderCanceledEvent;
 import com.example.demo.common.events.OrderCompletedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
+import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.order.domain.Order;
@@ -69,9 +70,9 @@ public class OrderService implements OrderServicePort {
 
     @Transactional
     @Override
-    public void cancelOrder(Integer orderId, String message) {
-        if(orderRepoPort.updateStatusIfPending(orderId, OrderStatus.CANCELLED))
-            publisher.publishEvent(new OrderCanceledEvent(orderId, message));
+    public void cancelOrder(OrderStockFailedEvent event, String message) {
+        if(orderRepoPort.updateStatusIfPending(event.orderId(), OrderStatus.CANCELLED))
+            publisher.publishEvent(new OrderCanceledEvent(event.orderId(),event.userId(), message));
     }
 
     @Transactional

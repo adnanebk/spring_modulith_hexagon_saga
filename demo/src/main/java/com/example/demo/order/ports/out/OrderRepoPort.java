@@ -10,6 +10,7 @@ public interface OrderRepoPort {
     Integer create(Order order);
     boolean updateStatusIfPending(Integer id, OrderStatus status);
     Optional<String> findCouponCodeById(Integer orderId);
+    void clearCache(Integer userId);
 
     List<Order> findByUserId(Integer userId);
 }

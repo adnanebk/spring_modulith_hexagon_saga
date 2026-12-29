@@ -19,9 +19,9 @@ import java.util.Optional;
 @Repository
 public class OrderRepo implements OrderRepoPort {
 
-    private OrderSpringRepo orderSpringRepo;
-    private OrderMapper orderMapper;
-    private CacheManager cacheManager;
+    private final OrderSpringRepo orderSpringRepo;
+    private final OrderMapper orderMapper;
+    private final CacheManager cacheManager;
 
     public OrderRepo(OrderSpringRepo orderSpringRepo, OrderMapper orderMapper, CacheManager cacheManager) {
         this.orderSpringRepo = orderSpringRepo;
@@ -29,23 +29,16 @@ public class OrderRepo implements OrderRepoPort {
         this.cacheManager = cacheManager;
     }
 
-
     @Override
-    @CacheEvict(value = "orders", key = "#p0.userId")
+    @CacheEvict(value = "orders", key = "#order.userId")
     public Integer create(Order order) {
         OrderEntity entity = orderMapper.toEntity(order);
-        return  orderSpringRepo.save(entity).getId();
+        return orderSpringRepo.save(entity).getId();
     }
 
     @Override
     public boolean updateStatusIfPending(Integer id, OrderStatus status) {
-        boolean updated = orderSpringRepo.updateStatusIfPending(id, status) == 1;
-        if (updated) {
-            Integer userId = orderSpringRepo.findUserIdById(id).orElseThrow();
-            Cache cache = Objects.requireNonNull(cacheManager.getCache("orders"), "orders cache is not configured");
-            cache.evict(userId);
-        }
-        return updated;
+        return orderSpringRepo.updateStatusIfPending(id, status) == 1;
     }
 
     @Override
@@ -54,10 +47,16 @@ public class OrderRepo implements OrderRepoPort {
     }
 
     @Override
-    @Cacheable(value = "orders", key = "#userId")
-    public List<Order> findByUserId(Integer userId) {
-        return  orderSpringRepo.findByUserId(userId).stream().map(orderMapper::toModel).toList();
+    public void clearCache(Integer userId) {
+        Cache cache = Objects.requireNonNull(cacheManager.getCache("orders"), "orders cache is not configured");
+        cache.evict(userId);
     }
 
-
+    @Override
+    @Cacheable(value = "orders", key = "#userId")
+    public List<Order> findByUserId(Integer userId) {
+        return orderSpringRepo.findByUserId(userId).stream()
+                .map(orderMapper::toModel)
+                .toList();
+    }
 }
