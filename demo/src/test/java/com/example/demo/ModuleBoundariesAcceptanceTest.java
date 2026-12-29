@@ -7,14 +7,23 @@ import com.tngtech.archunit.lang.ArchRule;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+
+import jakarta.annotation.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.modulith.core.ApplicationModule;
 import org.springframework.modulith.core.ApplicationModules;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -114,7 +123,31 @@ class ModuleBoundariesAcceptanceTest {
 
         rule.check(applicationClasses);
     }
+    @ParameterizedTest(name = "allowed domain dependencies for module: {0}")
+    @MethodSource("businessModules")
+    void domain_only_depends_on_allowed_types(String moduleName) {
+        String domain = BASE_PACKAGE + "." + moduleName + ".domain..";
 
+        classes()
+                .that().resideInAPackage(domain)
+                .and(resideInAnyPackage(".application.."))
+                .should().onlyDependOnClassesThat(
+                        resideInAnyPackage(
+                                "java..",
+                                domain,
+                                BASE_PACKAGE + ".common..",
+                                BASE_PACKAGE + ".common.events..",
+                                BASE_PACKAGE + ".common.exceptions..")
+                                .or(belongToAnyOf(
+                                        Service.class,
+                                        Component.class,
+                                        Transactional.class,
+                                        Nullable.class,
+                                        Propagation.class,
+                                        Isolation.class)))
+                .because(moduleName+" domain may only use Spring stereotypes and @Transactional")
+                .check(applicationClasses);
+    }
     private void assertNamedInterface(String moduleName, String interfaceName) {
         ApplicationModule module = modules.getModuleByName(moduleName).orElseThrow();
         assertTrue(

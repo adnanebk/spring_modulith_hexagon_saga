@@ -1,6 +1,5 @@
 package com.example.demo.coupon.domain.validators;
 
-import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.coupon.domain.ApplyCouponRequest;
 import com.example.demo.coupon.domain.CouponRule;
 import com.example.demo.coupon.domain.RuleType;

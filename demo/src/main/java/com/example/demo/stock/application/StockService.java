@@ -8,6 +8,7 @@ import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ReservationClaim;
 import com.example.demo.stock.domain.exeptions.ReservationInProgressException;
+import com.example.demo.stock.infra.annotations.Retry;
 import com.example.demo.stock.ports.in.ProductInStock;
 import com.example.demo.stock.ports.in.StockServicePort;
 import com.example.demo.stock.ports.out.ProductRepoPort;
@@ -17,8 +18,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,14 +49,12 @@ public class StockService implements StockServicePort {
     }
 
     @Override
-    @Retryable(
-            retryFor = {
+    @Retry(
+            forErrors = {
                     ReservationInProgressException.class,
                     PessimisticLockingFailureException.class,
                     ObjectOptimisticLockingFailureException.class
-            },
-            maxAttempts = 4,
-            backoff = @Backoff(delay = 100, multiplier = 2.0)
+            }
     )
     @Transactional
     public void updateProductQuantity(OrderDetails orderDetails) {
@@ -87,13 +84,11 @@ public class StockService implements StockServicePort {
     }
 
     @Override
-    @Retryable(
-            retryFor = {
+    @Retry(
+            forErrors = {
                     PessimisticLockingFailureException.class,
                     ObjectOptimisticLockingFailureException.class
-            },
-            maxAttempts = 4,
-            backoff = @Backoff(delay = 100, multiplier = 2.0, random = true)
+            }
     )
     @Transactional
     public void consumeProductReservation(Integer orderId) {
@@ -101,14 +96,12 @@ public class StockService implements StockServicePort {
     }
 
     @Override
-    @Retryable(
-            retryFor = {
+    @Retry(
+            forErrors = {
                     ReservationInProgressException.class,
                     PessimisticLockingFailureException.class,
                     ObjectOptimisticLockingFailureException.class
-            },
-            maxAttempts = 4,
-            backoff = @Backoff(delay = 100, multiplier = 2.0, random = true)
+            }
     )
     @Transactional
     public void rollbackProductQuantity(OrderDetails orderDetails, String message) {
@@ -138,10 +131,8 @@ public class StockService implements StockServicePort {
     }
 
     @Override
-    @Retryable(
-            retryFor = ReservationInProgressException.class,
-            maxAttempts = 4,
-            backoff = @Backoff(delay = 100, multiplier = 2.0, random = true)
+    @Retry(
+            forErrors = ReservationInProgressException.class
     )
     @Transactional
     public void cancelProductReservation(Exception e, OrderDetails orderDetails) {
