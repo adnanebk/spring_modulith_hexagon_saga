@@ -7,8 +7,10 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface StockReservationSpringRepo extends JpaRepository<StockReservationEntity, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select reservation from StockReservationEntity reservation where reservation.orderId = :orderId")
-    java.util.Optional<StockReservationEntity> findByIdAndLock(@Param("orderId") Integer orderId);
+    Optional<StockReservationEntity> findByIdAndLock(@Param("orderId") Integer orderId);
 }

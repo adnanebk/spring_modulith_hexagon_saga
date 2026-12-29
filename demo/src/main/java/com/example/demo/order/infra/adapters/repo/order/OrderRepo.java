@@ -56,7 +56,7 @@ public class OrderRepo implements OrderRepoPort {
     @Override
     @Cacheable(value = "orders", key = "#userId")
     public List<Order> findByUserId(Integer userId) {
-        return  orderSpringRepo.findByUserIdJoinItems(userId).stream().map(orderMapper::toModel).toList();
+        return  orderSpringRepo.findByUserId(userId).stream().map(orderMapper::toModel).toList();
     }
 
 

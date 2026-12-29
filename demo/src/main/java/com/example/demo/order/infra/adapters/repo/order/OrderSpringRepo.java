@@ -28,13 +28,10 @@ public interface OrderSpringRepo extends CrudRepository<OrderEntity, Integer> {
             @Param("targetStatus") OrderStatus targetStatus
     );
 
-    @Query("SELECT o.couponCode FROM OrderEntity o WHERE o.id = :id")
     Optional<String> findCouponCodeById(Integer id);
 
-    @Query("SELECT o.userId FROM OrderEntity o WHERE o.id = :id")
-    Optional<Integer> findUserIdById(@Param("id") Integer id);
+    Optional<Integer> findUserIdById(Integer id);
 
     @EntityGraph(attributePaths = "items")
-    @Query("SELECT o FROM OrderEntity o WHERE o.userId = :userId")
-    List<OrderEntity> findByUserIdJoinItems(Integer userId);
+    List<OrderEntity> findByUserId(Integer userId);
 }
