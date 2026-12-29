@@ -19,6 +19,7 @@ import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
 import com.example.demo.payment.application.PaymentService;
+import com.example.demo.payment.ports.out.PaymentRecordPort;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ProductChangeRequest;
@@ -425,7 +426,8 @@ class OrderSagaAcceptanceTest {
         @Test
         void payment_attempt_reference_is_used_to_confirm_payment() {
             RecordingPublisher publisher = new RecordingPublisher();
-            PaymentService paymentService = new PaymentService(publisher);
+            PaymentRecordPort paymentRecords = (orderId, status) -> true;
+            PaymentService paymentService = new PaymentService(publisher, paymentRecords);
 
             paymentService.confirmPayment(details(501, 501, 1, 1, "attempt-501", null));
 
