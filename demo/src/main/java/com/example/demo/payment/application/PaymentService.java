@@ -30,7 +30,7 @@ public class PaymentService implements PaymentServicePort {
     )
     @Transactional
     public void confirmPayment(OrderDetails orderDetails) {
-        PaymentStatus status = orderDetails.paymentToken().isEmpty()
+        PaymentStatus status = orderDetails.paymentToken() == null || orderDetails.paymentToken().isEmpty()
                 ? PaymentStatus.FAILED
                 : PaymentStatus.PAID;
         if (!paymentRecordPort.recordIfAbsent(orderDetails.orderId(), status)) {
