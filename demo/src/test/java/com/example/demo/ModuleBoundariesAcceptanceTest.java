@@ -121,7 +121,7 @@ class ModuleBoundariesAcceptanceTest {
                         packageOf(moduleName, "public_api"))
                 .check(APPLICATION_CLASSES);
     }
-
+    @ParameterizedTest(name = "every class belongs to a layer: {0}")
     @MethodSource("businessModules")
     void business_module_obeys_hexagonal_layer_boundaries(String moduleName) {
         // Domain: only Java, common and itself
