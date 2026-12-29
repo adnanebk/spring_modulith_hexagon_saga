@@ -1,4 +1,4 @@
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = {"common::data", "common::events", "common::exceptions"}
+        allowedDependencies = {"common::annotations", "common::data", "common::events", "common::exceptions"}
 )
 package com.example.demo.stock;

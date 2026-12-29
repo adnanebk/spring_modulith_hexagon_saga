@@ -8,7 +8,7 @@ import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ReservationClaim;
 import com.example.demo.stock.domain.exeptions.ReservationInProgressException;
-import com.example.demo.stock.infra.annotations.Retry;
+import com.example.demo.common.annotations.Retry;
 import com.example.demo.stock.ports.in.ProductInStock;
 import com.example.demo.stock.ports.in.StockServicePort;
 import com.example.demo.stock.ports.out.ProductRepoPort;

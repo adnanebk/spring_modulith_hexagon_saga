@@ -1,4 +1,4 @@
-package com.example.demo.stock.infra.annotations;
+package com.example.demo.common.annotations;
 
 import org.springframework.core.annotation.AliasFor;
 import org.springframework.retry.annotation.Backoff;
