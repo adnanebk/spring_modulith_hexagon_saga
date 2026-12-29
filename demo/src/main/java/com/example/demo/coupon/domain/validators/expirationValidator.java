@@ -22,8 +22,13 @@ public class expirationValidator implements RuleValidator {
 
     @Override
     public void validate(ApplyCouponRequest applyCouponRequest, String ruleValue) {
+        LocalDate today = LocalDate.now(clock);
+        LocalDate startDate = applyCouponRequest.coupon().getStartDate();
         LocalDate endDate = applyCouponRequest.coupon().getEndDate();
-        if (LocalDate.now(clock).isAfter(endDate)) {
+        if (startDate != null && today.isBefore(startDate)) {
+            throw new BusinessException("Coupon is not yet active");
+        }
+        if (endDate != null && today.isAfter(endDate)) {
             throw new BusinessException("Coupon expired");
         }
     }
