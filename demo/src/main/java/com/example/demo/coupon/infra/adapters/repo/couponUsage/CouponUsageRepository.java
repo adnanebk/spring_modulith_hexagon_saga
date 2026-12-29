@@ -4,7 +4,7 @@ import com.example.demo.coupon.domain.CouponUsage;
 import com.example.demo.coupon.infra.adapters.mappers.CouponUsageMapper;
 import com.example.demo.coupon.infra.adapters.repo.coupon.CouponSpringRepo;
 import com.example.demo.coupon.infra.entities.CouponUsageEntity;
-import com.example.demo.coupon.ports.CouponUsageRepositoryPort;
+import com.example.demo.coupon.ports.out.CouponUsageRepositoryPort;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

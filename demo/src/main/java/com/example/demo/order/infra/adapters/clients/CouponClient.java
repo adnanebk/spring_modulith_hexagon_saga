@@ -1,6 +1,6 @@
 package com.example.demo.order.infra.adapters.clients;
 
-import com.example.demo.coupon.ports.CouponServicePort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import org.springframework.stereotype.Component;
 

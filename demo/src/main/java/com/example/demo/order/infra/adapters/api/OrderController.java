@@ -5,7 +5,7 @@ import com.example.demo.order.domain.Order;
 import com.example.demo.order.infra.adapters.mappers.OrderMapper;
 import com.example.demo.order.infra.dto.OrderDto;
 import com.example.demo.order.infra.dto.OrderInputDto;
-import com.example.demo.order.ports.in.OrderRequest;
+import com.example.demo.order.domain.OrderRequest;
 import com.example.demo.order.ports.in.OrderServicePort;
 import org.springframework.web.bind.annotation.*;
 

@@ -1,4 +1,4 @@
-package com.example.demo.order.ports.in;
+package com.example.demo.order.domain;
 
 import com.example.demo.common.data.OrderedItem;
 import jakarta.annotation.Nullable;

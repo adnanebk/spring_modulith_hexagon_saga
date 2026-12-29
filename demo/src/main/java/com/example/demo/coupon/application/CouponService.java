@@ -5,9 +5,9 @@ import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.domain.Coupon;
 import com.example.demo.coupon.domain.CouponUsage;
 import com.example.demo.coupon.domain.validators.CouponRuleValidator;
-import com.example.demo.coupon.ports.CouponRepositoryPort;
-import com.example.demo.coupon.ports.CouponServicePort;
-import com.example.demo.coupon.ports.CouponUsageRepositoryPort;
+import com.example.demo.coupon.ports.out.CouponRepositoryPort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
+import com.example.demo.coupon.ports.out.CouponUsageRepositoryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -49,7 +49,7 @@ public class CouponService implements CouponServicePort {
         return new AppliedCouponSummary(
                 finalAmount,
                 totalAmount,
-                coupon.getDiscountType()
+                coupon.getDiscountType().toString()
         );
     }
 

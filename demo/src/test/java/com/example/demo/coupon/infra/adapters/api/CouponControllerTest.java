@@ -4,7 +4,7 @@ import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.domain.DiscountType;
 import com.example.demo.coupon.infra.adapters.mappers.CouponMapper;
 import com.example.demo.coupon.infra.adapters.mappers.CouponRuleMapper;
-import com.example.demo.coupon.ports.CouponServicePort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -38,7 +38,7 @@ class CouponControllerTest {
                 .thenReturn(new AppliedCouponSummary(
                         new BigDecimal("30.00"),
                         new BigDecimal("45.00"),
-                        DiscountType.FIXED
+                        DiscountType.FIXED.toString()
                 ));
 
         mockMvc.perform(post("/api/v1/coupons/SAVE10/applications")

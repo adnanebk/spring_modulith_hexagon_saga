@@ -2,9 +2,9 @@ package com.example.demo.order.application;
 
 
 import com.example.demo.common.data.OrderedItem;
-import com.example.demo.stock.ports.in.ProductInStock;
+import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.common.events.OrderPlacedEvent;
-import com.example.demo.order.ports.in.OrderRequest;
+import com.example.demo.order.domain.OrderRequest;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
@@ -53,8 +53,8 @@ class OrderServiceTest {
 
         when(productClientPort.getProductsByIds(anyList()))
                 .thenReturn(List.of(
-                        new ProductInStock(2, BigDecimal.valueOf(15), 10),
-                        new ProductInStock(3, BigDecimal.valueOf(10), 5)
+                        new AvailableProduct(2, BigDecimal.valueOf(15), 10),
+                        new AvailableProduct(3, BigDecimal.valueOf(10), 5)
                 ));
         when(orderRepoPort.create(any())).thenReturn(1);
 
@@ -88,8 +88,8 @@ class OrderServiceTest {
 
         when(productClientPort.getProductsByIds(anyList()))
                 .thenReturn(List.of(
-                        new ProductInStock(2, BigDecimal.valueOf(15), 10),
-                        new ProductInStock(3, BigDecimal.valueOf(10), 5)
+                        new AvailableProduct(2, BigDecimal.valueOf(15), 10),
+                        new AvailableProduct(3, BigDecimal.valueOf(10), 5)
                 ));
         when(orderRepoPort.create(any())).thenReturn(1);
         when(discountClientPort.discount(eq(userId), eq(couponCode), any()))

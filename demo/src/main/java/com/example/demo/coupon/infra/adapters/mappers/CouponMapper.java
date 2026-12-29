@@ -35,7 +35,7 @@ public class CouponMapper {
         return new AppliedCouponResponseDto(
                 summary.discountAmount(),
                 summary.originalAmount(),
-                summary.discountType().name()
+                summary.discountType()
         );
     }
 }

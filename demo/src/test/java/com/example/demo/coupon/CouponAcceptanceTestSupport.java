@@ -5,8 +5,8 @@ import com.example.demo.coupon.domain.Coupon;
 import com.example.demo.coupon.domain.CouponUsage;
 import com.example.demo.coupon.domain.validators.CouponRuleValidator;
 import com.example.demo.coupon.domain.validators.RuleValidator;
-import com.example.demo.coupon.ports.CouponRepositoryPort;
-import com.example.demo.coupon.ports.CouponUsageRepositoryPort;
+import com.example.demo.coupon.ports.out.CouponRepositoryPort;
+import com.example.demo.coupon.ports.out.CouponUsageRepositoryPort;
 
 import java.util.HashMap;
 import java.util.List;

@@ -2,7 +2,7 @@ package com.example.demo.coupon.infra.adapters;
 
 
 import com.example.demo.common.events.OrderCompletedEvent;
-import com.example.demo.coupon.ports.CouponServicePort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 

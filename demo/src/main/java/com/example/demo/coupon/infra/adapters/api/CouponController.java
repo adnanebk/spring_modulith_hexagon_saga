@@ -4,7 +4,7 @@ package com.example.demo.coupon.infra.adapters.api;
 import com.example.demo.coupon.infra.adapters.mappers.CouponMapper;
 import com.example.demo.coupon.infra.dto.AppliedCouponResponseDto;
 import com.example.demo.coupon.infra.dto.ApplyCouponRequestDto;
-import com.example.demo.coupon.ports.CouponServicePort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
 import org.springframework.web.bind.annotation.*;
 
 @RestController

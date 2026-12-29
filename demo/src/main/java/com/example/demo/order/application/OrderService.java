@@ -6,14 +6,14 @@ import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.events.OrderCanceledEvent;
 import com.example.demo.common.events.OrderCompletedEvent;
 import com.example.demo.common.events.OrderPlacedEvent;
+import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.order.domain.Order;
 import com.example.demo.order.domain.OrderStatus;
-import com.example.demo.order.ports.in.OrderRequest;
+import com.example.demo.order.domain.OrderRequest;
 import com.example.demo.order.ports.in.OrderServicePort;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
-import com.example.demo.stock.ports.in.ProductInStock;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,10 +46,10 @@ public class OrderService implements OrderServicePort {
         List<OrderedItem> orderItems = orderRequest.orderItems();
         OrderValidator.validateItems(orderItems);
 
-        List<ProductInStock> productsInStock = getProductsInStock(orderItems);
+        List<AvailableProduct> productsInStock = getProductsInStock(orderItems);
 
-        Map<Integer, ProductInStock> productsInStockMap = productsInStock.stream()
-                .collect(Collectors.toMap(ProductInStock::productId, Function.identity()));
+        Map<Integer, AvailableProduct> productsInStockMap = productsInStock.stream()
+                .collect(Collectors.toMap(AvailableProduct::productId, Function.identity()));
 
         OrderValidator.validateItemsAvailability(productsInStockMap, orderItems);
 
@@ -91,11 +91,11 @@ public class OrderService implements OrderServicePort {
             order.applyDiscount(amountAfterDiscount, couponCode);
         }
     }
-    private static List<OrderedItem> addPriceToItems(List<OrderedItem> items,Map<Integer, ProductInStock> productsMap) {
+    private static List<OrderedItem> addPriceToItems(List<OrderedItem> items,Map<Integer, AvailableProduct> productsMap) {
         return items.stream().map(item ->
                 item.withPrice(productsMap.get(item.productId()).price())).toList();
     }
-    private List<ProductInStock> getProductsInStock(List<OrderedItem> orderItems) {
+    private List<AvailableProduct> getProductsInStock(List<OrderedItem> orderItems) {
          List<Integer> productIds= orderItems.stream().map(OrderedItem::productId).toList();
         return productClientPort.getProductsByIds(productIds);
     }

@@ -2,6 +2,7 @@ package com.example.demo.order.application;
 
 import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.exceptions.BusinessException;
+import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.stock.ports.in.ProductInStock;
 import org.junit.jupiter.api.Test;
 
@@ -24,8 +25,8 @@ class OrderValidatorTest {
     }
 
     private void validateQuantity(int quantity) {
-        Map<Integer, ProductInStock> products = Map.of(
-                2, new ProductInStock(2, BigDecimal.TEN, 10)
+        Map<Integer, AvailableProduct> products = Map.of(
+                2, new AvailableProduct(2, BigDecimal.TEN, 10)
         );
         OrderValidator.validateItemsAvailability(products, List.of(new OrderedItem(2, quantity)));
     }

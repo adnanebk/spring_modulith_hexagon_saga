@@ -7,14 +7,15 @@ import com.example.demo.common.events.OrderPayedEvent;
 import com.example.demo.common.events.OrderPaymentFailedEvent;
 import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.common.exceptions.BusinessException;
-import com.example.demo.coupon.ports.CouponServicePort;
+import com.example.demo.coupon.ports.in.CouponServicePort;
 import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import com.example.demo.coupon.infra.adapters.CouponListenerEvents;
 import com.example.demo.order.application.OrderService;
+import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.order.domain.Order;
 import com.example.demo.order.domain.OrderStatus;
 import com.example.demo.order.infra.adapters.OrderListener;
-import com.example.demo.order.ports.in.OrderRequest;
+import com.example.demo.order.domain.OrderRequest;
 import com.example.demo.order.ports.out.DiscountClientPort;
 import com.example.demo.order.ports.out.OrderRepoPort;
 import com.example.demo.order.ports.out.ProductClientPort;
@@ -565,10 +566,11 @@ class OrderSagaAcceptanceTest {
         }
 
         @Override
-        public List<ProductInStock> getProductsByIds(List<Integer> productIds) {
+        public List<AvailableProduct> getProductsByIds(List<Integer> productIds) {
             return productIds.stream()
                     .map(catalog::get)
                     .filter(java.util.Objects::nonNull)
+                    .map(p->new AvailableProduct(p.productId(),p.price(),p.quantity()))
                     .toList();
         }
     }

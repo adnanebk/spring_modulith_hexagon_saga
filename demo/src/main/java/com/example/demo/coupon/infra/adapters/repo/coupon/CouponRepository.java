@@ -2,7 +2,7 @@ package com.example.demo.coupon.infra.adapters.repo.coupon;
 
 import com.example.demo.coupon.domain.Coupon;
 import com.example.demo.coupon.infra.adapters.mappers.CouponMapper;
-import com.example.demo.coupon.ports.CouponRepositoryPort;
+import com.example.demo.coupon.ports.out.CouponRepositoryPort;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Repository;
 

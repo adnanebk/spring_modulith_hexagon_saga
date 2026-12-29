@@ -16,7 +16,7 @@ import com.example.demo.order.domain.Order;
 import com.example.demo.order.domain.OrderStatus;
 import com.example.demo.order.infra.adapters.repo.order.OrderSpringRepo;
 import com.example.demo.order.infra.entities.OrderEntity;
-import com.example.demo.order.ports.in.OrderRequest;
+import com.example.demo.order.domain.OrderRequest;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.infra.adapters.repo.ProductSpringRepo;
 import com.example.demo.stock.infra.adapters.repo.StockReservationSpringRepo;

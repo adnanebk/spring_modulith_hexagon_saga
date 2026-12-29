@@ -6,5 +6,5 @@ import org.springframework.modulith.NamedInterface;
 import java.math.BigDecimal;
 
 @NamedInterface("public-api")
-public record AppliedCouponSummary(BigDecimal discountAmount, BigDecimal originalAmount, DiscountType discountType) {
+public record AppliedCouponSummary(BigDecimal discountAmount, BigDecimal originalAmount, String discountType) {
 }

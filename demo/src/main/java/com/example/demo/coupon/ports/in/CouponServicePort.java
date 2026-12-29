@@ -1,4 +1,4 @@
-package com.example.demo.coupon.ports;
+package com.example.demo.coupon.ports.in;
 
 import com.example.demo.coupon.public_api.AppliedCouponSummary;
 import org.springframework.modulith.NamedInterface;

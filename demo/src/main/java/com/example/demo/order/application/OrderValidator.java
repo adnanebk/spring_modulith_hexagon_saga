@@ -2,6 +2,7 @@ package com.example.demo.order.application;
 
 import com.example.demo.common.data.OrderedItem;
 import com.example.demo.common.exceptions.BusinessException;
+import com.example.demo.order.domain.AvailableProduct;
 import com.example.demo.stock.ports.in.ProductInStock;
 import org.springframework.util.CollectionUtils;
 
@@ -27,9 +28,9 @@ public class OrderValidator {
         }
     }
 
-    public static void validateItemsAvailability(Map<Integer, ProductInStock> productsMap, List<OrderedItem> orderItems) {
+    public static void validateItemsAvailability(Map<Integer, AvailableProduct> productsMap, List<OrderedItem> orderItems) {
         for (OrderedItem item : orderItems) {
-            ProductInStock stock = productsMap.get(item.productId());
+            AvailableProduct stock = productsMap.get(item.productId());
             if (item.quantity() == null || item.quantity() <= 0 || stock == null || item.quantity() > stock.quantity()) {
                 throw new BusinessException("Product " + item.productId() + " is not available in the requested quantity");
             }

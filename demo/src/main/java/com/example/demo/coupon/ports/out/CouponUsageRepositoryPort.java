@@ -1,4 +1,4 @@
-package com.example.demo.coupon.ports;
+package com.example.demo.coupon.ports.out;
 
 import com.example.demo.coupon.domain.CouponUsage;
 
