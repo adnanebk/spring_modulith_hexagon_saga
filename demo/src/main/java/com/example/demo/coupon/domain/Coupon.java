@@ -41,7 +41,9 @@ public class Coupon {
             );
         }
 
-        rules.forEach(rule -> couponValidator.validate(rule, request));
+        if (rules != null) {
+            rules.forEach(rule -> couponValidator.validate(rule, request));
+        }
     }
     public String getCode() {
         return code;
