@@ -38,12 +38,12 @@ public class OrderListener {
         orderService.completeOrder(event.orderDetails());
     }
 
-    @ApplicationModuleListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(OrderCanceledEvent event){
         orderRepoPort.clearCache(event.userId());
     }
 
-    @ApplicationModuleListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(OrderCompletedEvent event){
         orderRepoPort.clearCache(event.userId());
     }
