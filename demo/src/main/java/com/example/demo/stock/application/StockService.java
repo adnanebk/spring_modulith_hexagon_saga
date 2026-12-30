@@ -126,7 +126,11 @@ public class StockService implements StockServicePort {
 
     @Override
     @Retry(
-            forErrors = ReservationInProgressException.class
+            forErrors = {
+                    ReservationInProgressException.class,
+                    PessimisticLockingFailureException.class,
+                    ObjectOptimisticLockingFailureException.class
+            }
     )
     @Transactional
     public void cancelProductReservation(Exception e, OrderDetails orderDetails) {
