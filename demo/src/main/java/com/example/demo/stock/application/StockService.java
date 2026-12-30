@@ -60,15 +60,8 @@ public class StockService implements StockServicePort {
     public void updateProductQuantity(OrderDetails orderDetails) {
         Integer orderId = orderDetails.orderId();
         Map<Integer, Integer> requestedByProduct = mergeQuantities(orderDetails.items());
-        ReservationClaim claim = reservationPort.claimForReservation(orderId, requestedByProduct);
-        if (claim == ReservationClaim.PENDING) {
-            throw new ReservationInProgressException(
-                    "Stock reservation is already PENDING for order " + orderId
-            );
-        }
-        if (claim != ReservationClaim.CLAIMED) {
+        if (claimReservation(orderId, requestedByProduct))
             return;
-        }
         List<Product> products = productRepoPort.getAllByIds(new ArrayList<>(requestedByProduct.keySet()));
         if (products.size() != requestedByProduct.size()) {
             throw new BusinessException("One or more products not found for order " + orderId);
@@ -175,5 +168,15 @@ public class StockService implements StockServicePort {
         if (product.getAmountInStock() < requested) {
             throw new BusinessException("Not enough stock for product " + product.getId());
         }
+    }
+
+    private boolean claimReservation(Integer orderId, Map<Integer, Integer> requestedByProduct) {
+        ReservationClaim claim = reservationPort.claimForReservation(orderId, requestedByProduct);
+        if (claim == ReservationClaim.PENDING) {
+            throw new ReservationInProgressException(
+                    "Stock reservation is already PENDING for order " + orderId
+            );
+        }
+        return claim != ReservationClaim.CLAIMED;
     }
 }
