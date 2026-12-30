@@ -51,7 +51,6 @@ class ModuleBoundariesAcceptanceTest {
             Transactional.class,
             Propagation.class,
             Isolation.class,
-            Backoff.class,
             PessimisticLockingFailureException.class,
             ObjectOptimisticLockingFailureException.class,
             Nullable.class,
