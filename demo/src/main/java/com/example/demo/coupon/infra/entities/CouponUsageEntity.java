@@ -1,10 +1,16 @@
 package com.example.demo.coupon.infra.entities;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
 
+@Table(
+        name = "coupon_usages",
+        indexes = {
+                @Index(name = "idx_coupon_usages_user_coupon", columnList = "user_id, coupon_id")
+        }
+)
 @Entity
 public class CouponUsageEntity {
 
@@ -12,15 +18,19 @@ public class CouponUsageEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne
-    @JoinColumn(name = "coupon_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "coupon_id", nullable = false)
     private CouponEntity coupon;
 
-    @Column(unique = true)
+    @Column(name = "order_id", nullable = false, unique = true)
     private Integer orderId;
+
+    @Column(name = "user_id", nullable = false)
     private Integer userId;
-    @CreationTimestamp
-    private LocalDate usedAt;
+
+    @Column(nullable = false)
+    @UpdateTimestamp
+    private LocalDate lastUsedAt;
 
 
     public Integer getId() {
@@ -48,12 +58,12 @@ public class CouponUsageEntity {
         this.userId = userId;
     }
 
-    public LocalDate getUsedAt() {
-        return usedAt;
+    public LocalDate getLastUsedAt() {
+        return lastUsedAt;
     }
 
-    public void setUsedAt(LocalDate usedAt) {
-        this.usedAt = usedAt;
+    public void setLastUsedAt(LocalDate lastUsedAt) {
+        this.lastUsedAt = lastUsedAt;
     }
 
     public CouponEntity getCoupon() {

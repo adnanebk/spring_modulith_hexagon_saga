@@ -24,7 +24,7 @@ public class CouponUsageRepository implements CouponUsageRepositoryPort {
 
     @Override
     public List<CouponUsage> findAllByUserIdAndCouponId(Integer userId, Integer couponId) {
-        return couponUsageSpringRepo.findByUserIdAndCouponIdOrderByUsedAtDesc(userId, couponId)
+        return couponUsageSpringRepo.findByUserIdAndCouponId(userId, couponId)
                 .stream().map(couponUsageMapper::toDomain).toList();
     }
 

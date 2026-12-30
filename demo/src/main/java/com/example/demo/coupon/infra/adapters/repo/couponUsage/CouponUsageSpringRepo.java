@@ -6,5 +6,5 @@ import org.springframework.data.repository.CrudRepository;
 import java.util.List;
 
 public interface CouponUsageSpringRepo extends CrudRepository<CouponUsageEntity, Integer> {
-    List<CouponUsageEntity> findByUserIdAndCouponIdOrderByUsedAtDesc(Integer userId, Integer couponId);
+    List<CouponUsageEntity> findByUserIdAndCouponId(Integer userId, Integer couponId);
 }
