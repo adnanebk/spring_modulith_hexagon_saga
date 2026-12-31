@@ -24,7 +24,6 @@ import com.example.demo.payment.ports.out.PaymentRecordPort;
 import com.example.demo.stock.application.StockService;
 import com.example.demo.stock.domain.Product;
 import com.example.demo.stock.domain.ProductChangeRequest;
-import com.example.demo.stock.domain.ReservationClaim;
 import com.example.demo.stock.domain.SearchProductRequest;
 import com.example.demo.stock.domain.page.ProductPage;
 import com.example.demo.stock.ports.out.ProductRepoPort;
@@ -609,32 +608,17 @@ class OrderSagaAcceptanceTest {
     static class InMemoryStockReservationPort implements StockReservationPort {
         private final Map<Integer, Reservation> reservations = new HashMap<>();
 
-        @Override
-        public synchronized ReservationClaim claimForReservation(
-                Integer orderId,
-                Map<Integer, Integer> requestedQuantities
-        ) {
-            Reservation existing = reservations.get(orderId);
-            if (existing != null) {
-                if (existing.consumed || existing.rolledBack || existing.rejected) {
-                    return ReservationClaim.ALREADY_HANDLED;
-                }
-                if (existing.reserved) {
-                    return ReservationClaim.ALREADY_RESERVED;
-                }
-                return ReservationClaim.PENDING;
-            }
-            reservations.put(orderId, new Reservation(requestedQuantities));
-            return ReservationClaim.CLAIMED;
-        }
+
 
         @Override
-        public synchronized void markReserved(Integer orderId) {
-            Reservation reservation = reservations.get(orderId);
-            if (reservation == null) {
-                throw new IllegalStateException("Reservation not found");
+        public synchronized boolean reserveIfAbsent(Integer orderId, Map<Integer, Integer> requestedProductsQuantities) {
+            if (reservations.containsKey(orderId)) {
+                return false;
             }
+            Reservation reservation = new Reservation(requestedProductsQuantities);
             reservation.reserved = true;
+            reservations.put(orderId, reservation);
+            return true;
         }
 
         @Override

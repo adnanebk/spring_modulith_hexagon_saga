@@ -26,7 +26,7 @@ public class StockReservationEntity {
     @Version
     private Long version;
     public StockReservationEntity(Integer orderId) {
-        this(orderId, Map.of(), StockReservationStatus.PENDING);
+        this(orderId, Map.of(), StockReservationStatus.RESERVED);
     }
 
     public StockReservationEntity(

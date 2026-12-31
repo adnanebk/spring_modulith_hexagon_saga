@@ -6,7 +6,6 @@ import com.example.demo.common.events.OrderProductStockVerifiedEvent;
 import com.example.demo.common.events.OrderStockFailedEvent;
 import com.example.demo.common.exceptions.BusinessException;
 import com.example.demo.stock.domain.Product;
-import com.example.demo.stock.domain.ReservationClaim;
 import com.example.demo.stock.domain.exeptions.ReservationInProgressException;
 import com.example.demo.common.annotations.Retry;
 import com.example.demo.stock.ports.in.ProductInStock;
@@ -21,7 +20,6 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -38,83 +36,63 @@ public class StockService implements StockServicePort {
     private final StockReservationPort reservationPort;
     private final ApplicationEventPublisher publisher;
 
-    public StockService(
-            ProductRepoPort productRepoPort,
-            StockReservationPort reservationPort,
-            ApplicationEventPublisher publisher
-    ) {
+    public StockService(ProductRepoPort productRepoPort,
+                        StockReservationPort reservationPort,
+                        ApplicationEventPublisher publisher) {
         this.productRepoPort = productRepoPort;
         this.reservationPort = reservationPort;
         this.publisher = publisher;
     }
 
     @Override
-    @Retry(
-            forErrors = {
-                    ReservationInProgressException.class,
-                    PessimisticLockingFailureException.class,
-                    ObjectOptimisticLockingFailureException.class
-            }
-    )
+    @Retry(forErrors = {ReservationInProgressException.class,
+            PessimisticLockingFailureException.class,
+            ObjectOptimisticLockingFailureException.class})
     @Transactional
     public void updateProductQuantity(OrderDetails orderDetails) {
         Integer orderId = orderDetails.orderId();
-        Map<Integer, Integer> requestedByProduct = mergeQuantities(orderDetails.items());
-        if (claimReservation(orderId, requestedByProduct))
+        Map<Integer, Integer> requested = mergeQuantities(orderDetails.items());
+        if (!reservationPort.reserveIfAbsent(orderId, requested)) {
             return;
-        List<Product> products = productRepoPort.getAllByIds(new ArrayList<>(requestedByProduct.keySet()));
-        if (products.size() != requestedByProduct.size()) {
+        }
+
+        List<Product> products = productRepoPort.getAllByIds(List.copyOf(requested.keySet()));
+        if (products.size() != requested.size()) {
             throw new BusinessException("One or more products not found for order " + orderId);
         }
-        Map<Integer, Integer> updatedQuantities = calculateUpdatedQuantities(products, product -> {
-            int requested = requestedByProduct.get(product.getId());
-            validateQuantity(requested, product);
-            return product.getAmountInStock() - requested;
-        });
-        productRepoPort.updateQuantities(updatedQuantities);
-        reservationPort.markReserved(orderId);
+
+        productRepoPort.updateQuantities(calculateUpdatedQuantities(products, product -> {
+            int quantity = requested.get(product.getId());
+            validateQuantity(quantity, product);
+            return product.getAmountInStock() - quantity;
+        }));
         publisher.publishEvent(new OrderProductStockVerifiedEvent(orderDetails));
     }
 
     @Override
-    @Retry(
-            forErrors = {
-                    PessimisticLockingFailureException.class,
-                    ObjectOptimisticLockingFailureException.class
-            }
-    )
+    @Retry(forErrors = {PessimisticLockingFailureException.class,
+            ObjectOptimisticLockingFailureException.class})
     @Transactional
     public void consumeProductReservation(Integer orderId) {
         reservationPort.markConsumed(orderId);
     }
 
     @Override
-    @Retry(
-            forErrors = {
-                    ReservationInProgressException.class,
-                    PessimisticLockingFailureException.class,
-                    ObjectOptimisticLockingFailureException.class
-            }
-    )
+    @Retry(forErrors = {ReservationInProgressException.class,
+            PessimisticLockingFailureException.class,
+            ObjectOptimisticLockingFailureException.class})
     @Transactional
     public void rollbackProductQuantity(OrderDetails orderDetails, String message) {
         Integer orderId = orderDetails.orderId();
-        Integer userId = orderDetails.userId();
 
-        reservationPort.getReservedQuantitiesAndMarkRolledBack(orderId)
-                .ifPresent(reservedQuantities -> {
-                    if (!reservedQuantities.isEmpty()) {
-                        List<Product> products = productRepoPort.getAllByIds(
-                                new ArrayList<>(reservedQuantities.keySet())
-                        );
-                        Map<Integer, Integer> restoredQuantities = calculateUpdatedQuantities(
-                                products,
-                                product -> product.getAmountInStock() + reservedQuantities.get(product.getId())
-                        );
-                        productRepoPort.updateQuantities(restoredQuantities);
-                    }
-                    publisher.publishEvent(new OrderStockFailedEvent(orderId,userId, message));
-                });
+        reservationPort.getReservedQuantitiesAndMarkRolledBack(orderId).ifPresent(reserved -> {
+            if (!reserved.isEmpty()) {
+                List<Product> products = productRepoPort.getAllByIds(List.copyOf(reserved.keySet()));
+                productRepoPort.updateQuantities(calculateUpdatedQuantities(products,
+                        product -> product.getAmountInStock() + reserved.get(product.getId())));
+            }
+            publisher.publishEvent(new OrderStockFailedEvent(orderId, orderDetails.userId(), message));
+        });
     }
 
     @Override
@@ -125,13 +103,9 @@ public class StockService implements StockServicePort {
     }
 
     @Override
-    @Retry(
-            forErrors = {
-                    ReservationInProgressException.class,
-                    PessimisticLockingFailureException.class,
-                    ObjectOptimisticLockingFailureException.class
-            }
-    )
+    @Retry(forErrors = {ReservationInProgressException.class,
+            PessimisticLockingFailureException.class,
+            ObjectOptimisticLockingFailureException.class})
     @Transactional
     public void cancelProductReservation(Exception e, OrderDetails orderDetails) {
         Integer orderId = orderDetails.orderId();
@@ -152,35 +126,18 @@ public class StockService implements StockServicePort {
         if (items.stream().anyMatch(item -> item.quantity() <= 0)) {
             throw new BusinessException("Quantities must be positive");
         }
-        return items.stream()
-                .collect(Collectors.toMap(
-                        OrderedItem::productId,
-                        OrderedItem::quantity,
-                        Integer::sum
-                ));
+        return items.stream().collect(Collectors.toMap(
+                OrderedItem::productId, OrderedItem::quantity, Integer::sum));
     }
 
     private Map<Integer, Integer> calculateUpdatedQuantities(
-            List<Product> products,
-            Function<Product, Integer> quantityCalculation
-    ) {
-        return products.stream()
-                .collect(Collectors.toMap(Product::getId, quantityCalculation));
+            List<Product> products, Function<Product, Integer> calculation) {
+        return products.stream().collect(Collectors.toMap(Product::getId, calculation));
     }
 
     private void validateQuantity(int requested, Product product) {
         if (product.getAmountInStock() < requested) {
             throw new BusinessException("Not enough stock for product " + product.getId());
         }
-    }
-
-    private boolean claimReservation(Integer orderId, Map<Integer, Integer> requestedByProduct) {
-        ReservationClaim claim = reservationPort.claimForReservation(orderId, requestedByProduct);
-        if (claim == ReservationClaim.PENDING) {
-            throw new ReservationInProgressException(
-                    "Stock reservation is already PENDING for order " + orderId
-            );
-        }
-        return claim != ReservationClaim.CLAIMED;
     }
 }

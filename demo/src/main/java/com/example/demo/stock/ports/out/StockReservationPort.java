@@ -1,14 +1,12 @@
 package com.example.demo.stock.ports.out;
 
-import com.example.demo.stock.domain.ReservationClaim;
 
 import java.util.Map;
 import java.util.Optional;
 
 public interface StockReservationPort {
-    ReservationClaim claimForReservation(Integer orderId, Map<Integer, Integer> requestedQuantities);
 
-    void markReserved(Integer orderId);
+    boolean reserveIfAbsent(Integer orderId, Map<Integer, Integer> requestedProductsQuantities);
 
     void markConsumed(Integer orderId);
 
