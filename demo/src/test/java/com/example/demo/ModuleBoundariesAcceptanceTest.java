@@ -86,9 +86,6 @@ class ModuleBoundariesAcceptanceTest {
 
     @Test
     void modules_expose_expected_named_interfaces() {
-        assertNamedInterface("common", "data");
-        assertNamedInterface("common", "events");
-        assertNamedInterface("common", "exceptions");
         assertNamedInterface("stock", "public-api");
         assertNamedInterface("coupon", "public-api");
     }

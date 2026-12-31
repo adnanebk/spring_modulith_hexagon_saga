@@ -1,4 +1,4 @@
-package com.example.demo.order.infra.Idempotency.exceptions;
+package com.example.demo.common.Idempotency.exceptions;
 
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.ExceptionHandler;

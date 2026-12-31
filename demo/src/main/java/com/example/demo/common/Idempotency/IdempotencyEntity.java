@@ -1,4 +1,4 @@
-package com.example.demo.order.infra.Idempotency;
+package com.example.demo.common.Idempotency;
 
 import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;

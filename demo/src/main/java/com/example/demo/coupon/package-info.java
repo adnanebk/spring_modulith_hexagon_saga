@@ -1,4 +1,4 @@
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = {"common::events", "common::exceptions"}
+        allowedDependencies = {"common::*"}
 )
 package com.example.demo.coupon;

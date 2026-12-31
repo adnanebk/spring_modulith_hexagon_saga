@@ -1,6 +1,5 @@
-package com.example.demo.order.infra.adapters.repo;
+package com.example.demo.common.Idempotency;
 
-import com.example.demo.order.infra.Idempotency.IdempotencyEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 

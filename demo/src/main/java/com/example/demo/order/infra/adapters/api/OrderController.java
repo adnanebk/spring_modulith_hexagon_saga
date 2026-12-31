@@ -2,7 +2,7 @@ package com.example.demo.order.infra.adapters.api;
 
 import com.example.demo.common.data.OrderedItem;
 import com.example.demo.order.domain.Order;
-import com.example.demo.order.infra.Idempotency.IdempotencyService;
+import com.example.demo.common.Idempotency.IdempotencyService;
 import com.example.demo.order.infra.adapters.mappers.OrderMapper;
 import com.example.demo.order.infra.dto.OrderDto;
 import com.example.demo.order.infra.dto.OrderInputDto;

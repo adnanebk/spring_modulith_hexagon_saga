@@ -1,4 +1,4 @@
-package com.example.demo.order.infra.Idempotency.exceptions;
+package com.example.demo.common.Idempotency.exceptions;
 
 public class IdempotencyConflictException extends RuntimeException{
     public IdempotencyConflictException(String message) {

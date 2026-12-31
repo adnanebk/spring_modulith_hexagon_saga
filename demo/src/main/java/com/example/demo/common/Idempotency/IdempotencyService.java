@@ -1,8 +1,7 @@
-package com.example.demo.order.infra.Idempotency;
+package com.example.demo.common.Idempotency;
 
-import com.example.demo.order.infra.Idempotency.exceptions.IdempotencyConflictException;
-import com.example.demo.order.infra.Idempotency.exceptions.IdempotencyInProgressException;
-import com.example.demo.order.infra.adapters.repo.IdempotencyRepository;
+import com.example.demo.common.Idempotency.exceptions.IdempotencyConflictException;
+import com.example.demo.common.Idempotency.exceptions.IdempotencyInProgressException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
